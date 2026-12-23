@@ -1,0 +1,34 @@
+name: My Linux build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['my-features']
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - name: Install system packages
+        run: |
+          sudo apt update
+          sudo apt install --no-install-recommends \
+            libgtk-4-dev build-essential llvm curl wget file libxdo-dev \
+            libssl-dev libayatana-appindicator3-dev librsvg2-dev nasm
+      - run: bun install
+      # No updater files (they need the maintainers' signing key), and no update
+      # address, so the app doesn't offer to replace itself with the official one.
+      - name: Build packages
+        run: >-
+          cargo tauri build --config
+          '{"bundle":{"createUpdaterArtifacts":false},"plugins":{"updater":{"endpoints":[]}}}'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: koharu-linux
+          path: |
+            target/release/bundle/appimage/*.AppImage
+            target/release/bundle/deb/*.deb
+            target/release/bundle/rpm/*.rpm
+          if-no-files-found: error

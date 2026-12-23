@@ -337,6 +337,7 @@
     "unlocked": "Unlocked"
   },
   "menu": {
+    "exportCsv": "Export Source Text as CSV…",
     "about": "About",
     "actualSize": "100%",
     "checkForUpdates": "Check for Updates",
@@ -671,6 +672,8 @@
     "zoom": "Zoom"
   },
   "story": {
+    "copySource": "Copy Source Text",
+    "copyPageSource": "Copy Page Source Text",
     "noText": "No text on this page.",
     "sfx": "Sound effect",
     "title": "Story",

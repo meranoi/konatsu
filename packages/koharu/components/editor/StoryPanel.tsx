@@ -2,7 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query'
 import { defaultRangeExtractor, observeElementRect, useVirtualizer } from '@tanstack/react-virtual'
-import { Languages, MoreHorizontal } from 'lucide-react'
+import { Check, Copy, Languages, MoreHorizontal } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -21,6 +21,7 @@ import {
 import { useFind } from '@/lib/find'
 import { send, showPage, usePageStory, useProject } from '@/lib/queries'
 import { deleteLayers, setSourceText, setText } from '@/lib/scene'
+import { sourceLines } from '@/lib/sourceText'
 import { useKoharuStore } from '@/lib/store'
 import { commands, type LayerId, type PageId } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
@@ -173,12 +174,20 @@ function StoryPage({
     [data],
   )
 
+  const source = sourceLines(
+    texts.flatMap(({ layer }) => (isBlockLayer(layer) ? [plainText(layer.source)] : [])),
+  )
+  const copy = useMutation({
+    mutationFn: (text: string) => navigator.clipboard.writeText(text),
+    onSuccess: () => setTimeout(() => copy.reset(), 1500),
+  })
+
   // Measured once its texts are in, so their height is the page's first measurement, which the
   // list makes up for above the fold whichever way it scrolls; a page measured again as it grows
   // isn't while scrolling up, and would push the list down.
   return (
     <section ref={data ? measure : undefined} data-index={number - 1} className='grid gap-1 pb-3'>
-      <h3 data-shown={shown} className='pt-1'>
+      <h3 data-shown={shown} className='flex items-center justify-between pt-1'>
         <Button
           type='button'
           variant='ghost'
@@ -189,6 +198,18 @@ function StoryPage({
           }}
         >
           {t('navigator.pageNumber', { number })}
+        </Button>
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon-xs'
+          className='size-5 text-muted-foreground'
+          aria-label={t('story.copyPageSource')}
+          title={t('story.copyPageSource')}
+          disabled={!source}
+          onClick={() => copy.mutate(source)}
+        >
+          {copy.isSuccess ? <Check className='size-3' /> : <Copy className='size-3' />}
         </Button>
       </h3>
       {texts.map(({ layer, locked }, index) => (
@@ -316,6 +337,16 @@ function StoryText({
             <MoreHorizontal className='size-3' />
           </DropdownMenuTrigger>
           <DropdownMenuContent align='start' className='w-auto min-w-20'>
+            {isBlockLayer(layer) && (
+              <DropdownMenuItem
+                disabled={!plainText(layer.source).trim()}
+                onClick={() =>
+                  void navigator.clipboard.writeText(sourceLines([plainText(layer.source)]))
+                }
+              >
+                {t('story.copySource')}
+              </DropdownMenuItem>
+            )}
             {isBlockLayer(layer) &&
               (['recognize', 'inpaint'] as const).map((stage) => (
                 <DropdownMenuItem

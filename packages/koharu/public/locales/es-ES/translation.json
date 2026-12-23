@@ -337,6 +337,7 @@
     "unlocked": "Desbloqueada"
   },
   "menu": {
+    "exportCsv": "Exportar texto original como CSV…",
     "about": "Acerca de",
     "actualSize": "100%",
     "checkForUpdates": "Buscar actualizaciones",
@@ -671,6 +672,8 @@
     "zoom": "Zoom"
   },
   "story": {
+    "copySource": "Copiar texto original",
+    "copyPageSource": "Copiar texto original de la página",
     "noText": "No hay texto en esta página.",
     "sfx": "Efecto de sonido",
     "title": "Guion",

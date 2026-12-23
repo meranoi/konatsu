@@ -28,8 +28,15 @@ import {
 } from '@/lib/queries'
 import { applyDefaultStyles, deleteSelection } from '@/lib/scene'
 import { useKeyboard, type Shortcut } from '@/lib/shortcuts'
+import { sourceCsv } from '@/lib/sourceText'
 import { useKoharuStore } from '@/lib/store'
-import { commands, type ExportFormat, type ImageFormat, type PageId } from '@koharu/ipc/protocol'
+import {
+  commands,
+  type ExportFormat,
+  type ImageFormat,
+  type PageId,
+  type PlainText,
+} from '@koharu/ipc/protocol'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -87,6 +94,14 @@ export function TitleBar() {
   const savePreferences = useSavePreferences()
   const pageQuery = usePage(Boolean(project))
   const pages = project?.pages ?? []
+  const exportCsv = useCommand(
+    ['export', 'csv'],
+    async () => {
+      const texts = (await commands.query({ query: 'get_texts' })) as PlainText[]
+      await invoke('save_csv', { csv: sourceCsv(texts, pages) })
+    },
+    'menu.exportCsv',
+  )
   const page = project ? (pageQuery.data ?? null) : null
   const pageNumber = page ? pages.findIndex((candidate) => candidate.id === page.id) + 1 : 0
   const history = project?.history
@@ -227,6 +242,12 @@ export function TitleBar() {
                 onOptions={askExportOptions}
                 onReplacing={askReplace}
               />
+              <MenubarItem
+                disabled={pages.length === 0 || exportCsv.busy}
+                onClick={() => exportCsv.run()}
+              >
+                {t('menu.exportCsv')}
+              </MenubarItem>
               <MenubarSeparator />
               {/* Google Docs' Use my default styles and Save as my default styles: a project keeps
                 its own styles, which Preferences' only start. */}

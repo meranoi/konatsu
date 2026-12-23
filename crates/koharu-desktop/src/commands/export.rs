@@ -293,6 +293,36 @@ pub async fn export(
     Ok(None)
 }
 
+/// Writes the CSV the interface made to a file the user picks.
+#[tauri::command]
+pub async fn save_csv(
+    app: State<'_, Arc<App>>,
+    window: Window<CefRuntime>,
+    csv: String,
+) -> Result<()> {
+    let name = app
+        .project
+        .lock()
+        .as_ref()
+        .map(|project| project.name.clone())
+        .context("no project is open")?;
+    // Both cases on Linux, as export's filter.
+    let pattern = match cfg!(target_os = "linux") {
+        true => "[cC][sS][vV]",
+        false => "csv",
+    };
+    let picked = rfd::AsyncFileDialog::new()
+        .set_parent(&window)
+        .set_file_name(format!("{name}.csv"))
+        .add_filter("CSV", &[pattern])
+        .save_file()
+        .await;
+    if let Some(picked) = picked {
+        fs_err::write(picked.path(), csv)?;
+    }
+    Ok(())
+}
+
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ExportArgs {

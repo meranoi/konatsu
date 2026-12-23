@@ -102,6 +102,7 @@ pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static 
         fonts::get_style_sample,
         import::import,
         export::export,
+        export::save_csv,
         keyboard::get_keyboard,
         hardware::get_hardware,
         canvas::set_viewport,

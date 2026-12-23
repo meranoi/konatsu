@@ -337,6 +337,7 @@
     "unlocked": "未鎖定"
   },
   "menu": {
+    "exportCsv": "將原文匯出為 CSV…",
     "about": "關於",
     "actualSize": "100%",
     "checkForUpdates": "檢查更新",
@@ -671,6 +672,8 @@
     "zoom": "縮放"
   },
   "story": {
+    "copySource": "複製原文",
+    "copyPageSource": "複製本頁原文",
     "noText": "此頁面沒有文字。",
     "sfx": "音效",
     "title": "故事",

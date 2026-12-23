@@ -337,6 +337,7 @@
     "unlocked": "ロックなし"
   },
   "menu": {
+    "exportCsv": "原文をCSVで書き出す…",
     "about": "Koharuについて",
     "actualSize": "100%",
     "checkForUpdates": "アップデートを確認",
@@ -671,6 +672,8 @@
     "zoom": "ズーム"
   },
   "story": {
+    "copySource": "原文をコピー",
+    "copyPageSource": "ページの原文をコピー",
     "noText": "このページにはテキストがありません。",
     "sfx": "効果音",
     "title": "ストーリー",

@@ -337,6 +337,7 @@
     "unlocked": "Desbloqueada"
   },
   "menu": {
+    "exportCsv": "Exportar texto original como CSV…",
     "about": "Sobre",
     "actualSize": "100%",
     "checkForUpdates": "Verificar atualizações",
@@ -671,6 +672,8 @@
     "zoom": "Zoom"
   },
   "story": {
+    "copySource": "Copiar texto original",
+    "copyPageSource": "Copiar texto original da página",
     "noText": "Não há texto nesta página.",
     "sfx": "Efeito sonoro",
     "title": "História",

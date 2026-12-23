@@ -337,6 +337,7 @@
     "unlocked": "잠금 해제됨"
   },
   "menu": {
+    "exportCsv": "원문을 CSV로 내보내기…",
     "about": "정보",
     "actualSize": "100%",
     "checkForUpdates": "업데이트 확인",
@@ -671,6 +672,8 @@
     "zoom": "확대/축소"
   },
   "story": {
+    "copySource": "원문 복사",
+    "copyPageSource": "페이지 원문 복사",
     "noText": "이 페이지에는 텍스트가 없습니다.",
     "sfx": "효과음",
     "title": "스토리",

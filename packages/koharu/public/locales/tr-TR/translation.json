@@ -337,6 +337,7 @@
     "unlocked": "Kilitsiz"
   },
   "menu": {
+    "exportCsv": "Kaynak metni CSV olarak dışa aktar…",
     "about": "Hakkında",
     "actualSize": "%100",
     "checkForUpdates": "Güncellemeleri denetle",
@@ -671,6 +672,8 @@
     "zoom": "Yakınlaştırma"
   },
   "story": {
+    "copySource": "Kaynak metni kopyala",
+    "copyPageSource": "Sayfanın kaynak metnini kopyala",
     "noText": "Bu sayfada metin yok.",
     "sfx": "Ses efekti",
     "title": "Hikâye",

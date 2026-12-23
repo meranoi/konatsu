@@ -337,6 +337,7 @@
     "unlocked": "Đã mở khóa"
   },
   "menu": {
+    "exportCsv": "Xuất văn bản gốc ra CSV…",
     "about": "Giới thiệu",
     "actualSize": "100%",
     "checkForUpdates": "Kiểm tra bản cập nhật",
@@ -671,6 +672,8 @@
     "zoom": "Thu phóng"
   },
   "story": {
+    "copySource": "Sao chép văn bản gốc",
+    "copyPageSource": "Sao chép văn bản gốc của trang",
     "noText": "Trang này chưa có văn bản.",
     "sfx": "Chữ hiệu ứng",
     "title": "Lời thoại",
