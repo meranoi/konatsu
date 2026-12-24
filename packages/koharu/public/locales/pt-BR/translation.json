@@ -177,6 +177,7 @@
       "pin_text": "Fixar texto",
       "unpin_text": "Desafixar texto",
       "move_pin": "Reordenar textos fixados",
+      "set_context": "Definir contexto",
       "delete_layers": "Excluir camadas",
       "delete_pages": "Excluir páginas",
       "detect": "Detecção",
@@ -675,6 +676,8 @@
     "zoom": "Zoom"
   },
   "story": {
+    "addContext": "Contexto",
+    "context": "Descrever a ação",
     "pin": "Fixar no topo",
     "unpin": "Desafixar",
     "movePin": "Arraste para reordenar",

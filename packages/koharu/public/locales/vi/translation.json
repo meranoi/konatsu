@@ -177,6 +177,7 @@
       "pin_text": "Ghim văn bản",
       "unpin_text": "Bỏ ghim văn bản",
       "move_pin": "Sắp xếp văn bản đã ghim",
+      "set_context": "Đặt ngữ cảnh",
       "delete_layers": "Xóa lớp",
       "delete_pages": "Xóa trang",
       "detect": "Phát hiện vùng chữ",
@@ -675,6 +676,8 @@
     "zoom": "Thu phóng"
   },
   "story": {
+    "addContext": "Ngữ cảnh",
+    "context": "Mô tả hành động",
     "pin": "Ghim lên đầu",
     "unpin": "Bỏ ghim",
     "movePin": "Kéo để sắp xếp lại",

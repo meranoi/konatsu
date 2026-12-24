@@ -31,7 +31,9 @@ import { useTranslation } from 'react-i18next'
 
 import { CommitTextarea } from '@/components/controls/CommitTextarea'
 import { ReadingNumber } from '@/components/controls/ReadingNumber'
+import { ContextRow } from '@/components/editor/ContextRow'
 import { FindPanel } from '@/components/editor/FindPanel'
+import { contextOf } from '@/lib/context'
 import {
   findLayer,
   isBlockLayer,
@@ -532,6 +534,7 @@ function StoryText({
       <div className='grid min-w-0 gap-1'>
         {isBlockLayer(layer) ? (
           <>
+            <ContextRow layer={layer.id} context={contextOf(layer)} locked={locked} />
             {kind && (
               <span className='px-0.5 text-[8px] font-medium tracking-[0.06em] text-muted-foreground uppercase'>
                 {kind}

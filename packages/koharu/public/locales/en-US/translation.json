@@ -177,6 +177,7 @@
       "pin_text": "Pin text",
       "unpin_text": "Unpin text",
       "move_pin": "Reorder pinned texts",
+      "set_context": "Set context",
       "delete_layers": "Delete layers",
       "delete_pages": "Delete pages",
       "detect": "Detection",
@@ -675,6 +676,8 @@
     "zoom": "Zoom"
   },
   "story": {
+    "addContext": "Context",
+    "context": "Give Action Context",
     "pin": "Pin to top",
     "unpin": "Unpin",
     "movePin": "Drag to reorder",

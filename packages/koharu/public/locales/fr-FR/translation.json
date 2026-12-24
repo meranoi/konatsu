@@ -177,6 +177,7 @@
       "pin_text": "Épingler le texte",
       "unpin_text": "Désépingler le texte",
       "move_pin": "Réorganiser les textes épinglés",
+      "set_context": "Définir le contexte",
       "delete_layers": "Supprimer des calques",
       "delete_pages": "Supprimer des pages",
       "detect": "Détection",
@@ -675,6 +676,8 @@
     "zoom": "Zoom"
   },
   "story": {
+    "addContext": "Contexte",
+    "context": "Décrire l’action",
     "pin": "Épingler en haut",
     "unpin": "Désépingler",
     "movePin": "Glisser pour réorganiser",

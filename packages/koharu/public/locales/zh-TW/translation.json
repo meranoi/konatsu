@@ -177,6 +177,7 @@
       "pin_text": "固定文字",
       "unpin_text": "取消固定文字",
       "move_pin": "調整固定文字順序",
+      "set_context": "設定情境",
       "delete_layers": "刪除圖層",
       "delete_pages": "刪除頁面",
       "detect": "偵測",
@@ -675,6 +676,8 @@
     "zoom": "縮放"
   },
   "story": {
+    "addContext": "情境",
+    "context": "描述畫面動作",
     "pin": "置頂固定",
     "unpin": "取消固定",
     "movePin": "拖曳排序",

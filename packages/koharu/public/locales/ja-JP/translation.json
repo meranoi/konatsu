@@ -177,6 +177,7 @@
       "pin_text": "テキストをピン留め",
       "unpin_text": "テキストのピン留めを解除",
       "move_pin": "ピン留めの並べ替え",
+      "set_context": "状況を設定",
       "delete_layers": "レイヤーを削除",
       "delete_pages": "ページを削除",
       "detect": "検出",
@@ -675,6 +676,8 @@
     "zoom": "ズーム"
   },
   "story": {
+    "addContext": "状況",
+    "context": "場面の状況を入力",
     "pin": "上部にピン留め",
     "unpin": "ピン留めを解除",
     "movePin": "ドラッグで並べ替え",

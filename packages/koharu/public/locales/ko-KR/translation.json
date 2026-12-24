@@ -177,6 +177,7 @@
       "pin_text": "텍스트 고정",
       "unpin_text": "텍스트 고정 해제",
       "move_pin": "고정 텍스트 순서 변경",
+      "set_context": "상황 설정",
       "delete_layers": "레이어 삭제",
       "delete_pages": "페이지 삭제",
       "detect": "감지",
@@ -675,6 +676,8 @@
     "zoom": "확대/축소"
   },
   "story": {
+    "addContext": "상황",
+    "context": "장면 상황 입력",
     "pin": "상단에 고정",
     "unpin": "고정 해제",
     "movePin": "드래그하여 순서 변경",

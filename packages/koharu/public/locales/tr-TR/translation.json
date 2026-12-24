@@ -177,6 +177,7 @@
       "pin_text": "Metni sabitle",
       "unpin_text": "Metnin sabitlemesini kaldır",
       "move_pin": "Sabitlenenleri sırala",
+      "set_context": "Bağlamı ayarla",
       "delete_layers": "Katmanları sil",
       "delete_pages": "Sayfaları sil",
       "detect": "Algılama",
@@ -675,6 +676,8 @@
     "zoom": "Yakınlaştırma"
   },
   "story": {
+    "addContext": "Bağlam",
+    "context": "Eylem bağlamı ver",
     "pin": "Üste sabitle",
     "unpin": "Sabitlemeyi kaldır",
     "movePin": "Sıralamak için sürükle",
