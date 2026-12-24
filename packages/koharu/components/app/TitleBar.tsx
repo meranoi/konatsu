@@ -28,12 +28,13 @@ import {
 } from '@/lib/queries'
 import { applyDefaultStyles, deleteSelection } from '@/lib/scene'
 import { useKeyboard, type Shortcut } from '@/lib/shortcuts'
-import { sourceCsv } from '@/lib/sourceText'
+import { pinnedFirst, sourceCsv } from '@/lib/sourceText'
 import { useKoharuStore } from '@/lib/store'
 import {
   commands,
   type ExportFormat,
   type ImageFormat,
+  type Page,
   type PageId,
   type PlainText,
 } from '@koharu/ipc/protocol'
@@ -98,7 +99,10 @@ export function TitleBar() {
     ['export', 'csv'],
     async () => {
       const texts = (await commands.query({ query: 'get_texts' })) as PlainText[]
-      await invoke('save_csv', { csv: sourceCsv(texts, pages) })
+      const layered = (await Promise.all(
+        pages.map((page) => commands.query({ query: 'get_page', page: page.id })),
+      )) as Page[]
+      await invoke('save_csv', { csv: sourceCsv(pinnedFirst(texts, layered), pages) })
     },
     'menu.exportCsv',
   )

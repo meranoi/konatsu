@@ -198,9 +198,6 @@ function StoryPage({
     [data],
   )
 
-  const source = sourceLines(
-    texts.flatMap(({ layer }) => (isBlockLayer(layer) ? [plainText(layer.source)] : [])),
-  )
   const copy = useMutation({
     mutationFn: (text: string) => navigator.clipboard.writeText(text),
     onSuccess: () => setTimeout(() => copy.reset(), 1500),
@@ -217,6 +214,12 @@ function StoryPage({
     .filter((text) => text.pin !== null)
     .sort((a, b) => (a.pin ?? 0) - (b.pin ?? 0))
   const rest = numbered.filter((text) => text.pin === null)
+  // Copied in the order listed: the pinned queue, then the rest.
+  const source = sourceLines(
+    [...pinned, ...rest].flatMap(({ layer }) =>
+      isBlockLayer(layer) ? [plainText(layer.source)] : [],
+    ),
+  )
   const pins = pinned.map((text) => text.pin ?? 0)
   const nextPin = pins.length ? Math.max(...pins) + 1 : 1
 

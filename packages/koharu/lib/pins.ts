@@ -36,3 +36,9 @@ export function setPin(
     ops: [{ op: 'set_attribute', layer, namespace: NAMESPACE, key: KEY, value }],
   })
 }
+
+/** `texts` with the pinned ones first, in their queue's order, and the rest as they were. */
+export function inPinOrder<T>(texts: T[], pin: (text: T) => number | null): T[] {
+  // Sorting is stable, and unpinned texts compare equal to each other.
+  return [...texts].sort((a, b) => (pin(a) ?? Infinity) - (pin(b) ?? Infinity) || 0)
+}
