@@ -4,7 +4,7 @@ Koharu fork (Linux build only) for personal purposes
 
 - Added .csv untranslated source (OCR result) export
 - Copy page-wide or single line of source text
-- [🛠️] User-defined sorting: pin based on real dialogue ordering by user 
+- User-defined sorting: pin based on real dialogue ordering by user 
 - [🔶] Source type and speaker marks for translation context
 - [🔶] Translation follow user-defined sorting and context marks
 - [🔶] Back-n-forth summarize <-> translate to preserve context
