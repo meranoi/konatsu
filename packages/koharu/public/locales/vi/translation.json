@@ -174,6 +174,9 @@
       "add_layer": "Tạo lớp",
       "add_text": "Thêm chữ",
       "clone_stamp": "Dấu nhân bản",
+      "pin_text": "Ghim văn bản",
+      "unpin_text": "Bỏ ghim văn bản",
+      "move_pin": "Sắp xếp văn bản đã ghim",
       "delete_layers": "Xóa lớp",
       "delete_pages": "Xóa trang",
       "detect": "Phát hiện vùng chữ",
@@ -672,6 +675,9 @@
     "zoom": "Thu phóng"
   },
   "story": {
+    "pin": "Ghim lên đầu",
+    "unpin": "Bỏ ghim",
+    "movePin": "Kéo để sắp xếp lại",
     "copySource": "Sao chép văn bản gốc",
     "copyPageSource": "Sao chép văn bản gốc của trang",
     "noText": "Trang này chưa có văn bản.",

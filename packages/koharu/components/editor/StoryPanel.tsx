@@ -1,9 +1,32 @@
 'use client'
 
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { useMutation } from '@tanstack/react-query'
 import { defaultRangeExtractor, observeElementRect, useVirtualizer } from '@tanstack/react-virtual'
-import { Check, Copy, Languages, MoreHorizontal } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Check, Copy, GripVertical, Languages, MoreHorizontal, Pin, PinOff } from 'lucide-react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CommitTextarea } from '@/components/controls/CommitTextarea'
@@ -19,6 +42,7 @@ import {
   type TextLayer,
 } from '@/lib/document'
 import { useFind } from '@/lib/find'
+import { movedPin, pinOf, setPin } from '@/lib/pins'
 import { send, showPage, usePageStory, useProject } from '@/lib/queries'
 import { deleteLayers, setSourceText, setText } from '@/lib/scene'
 import { sourceLines } from '@/lib/sourceText'
@@ -182,6 +206,41 @@ function StoryPage({
     onSuccess: () => setTimeout(() => copy.reset(), 1500),
   })
 
+  // Pinned texts lead the page in their queue's order. Each keeps the number the canvas gives it,
+  // which is its place in the layer order.
+  const numbered = texts.map((text, index) => ({
+    ...text,
+    number: index + 1,
+    pin: pinOf(text.layer),
+  }))
+  const pinned = numbered
+    .filter((text) => text.pin !== null)
+    .sort((a, b) => (a.pin ?? 0) - (b.pin ?? 0))
+  const rest = numbered.filter((text) => text.pin === null)
+  const pins = pinned.map((text) => text.pin ?? 0)
+  const nextPin = pins.length ? Math.max(...pins) + 1 : 1
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  const renderText = (
+    { layer, locked, number, pin }: (typeof numbered)[number],
+    handle?: ReactNode,
+  ) => (
+    <StoryText
+      key={layer.id}
+      page={page}
+      shown={shown}
+      number={number}
+      layer={layer}
+      locked={locked}
+      pinned={pin !== null}
+      onPin={() => send(setPin, layer.id, pin === null ? nextPin : null)}
+      handle={handle}
+    />
+  )
+
   // Measured once its texts are in, so their height is the page's first measurement, which the
   // list makes up for above the fold whichever way it scrolls; a page measured again as it grows
   // isn't while scrolling up, and would push the list down.
@@ -212,20 +271,74 @@ function StoryPage({
           {copy.isSuccess ? <Check className='size-3' /> : <Copy className='size-3' />}
         </Button>
       </h3>
-      {texts.map(({ layer, locked }, index) => (
-        <StoryText
-          key={layer.id}
-          page={page}
-          shown={shown}
-          number={index + 1}
-          layer={layer}
-          locked={locked}
-        />
-      ))}
+      {pinned.length > 0 && (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={({ active, over }) => {
+            const from = pinned.findIndex((text) => text.layer.id === active.id)
+            const to = pinned.findIndex((text) => text.layer.id === over?.id)
+            const moved = pinned[from]
+            if (!moved || to < 0 || from === to) return
+            send(setPin, moved.layer.id, movedPin(pins, from, to), 'move_pin')
+          }}
+        >
+          <SortableContext
+            items={pinned.map((text) => text.layer.id)}
+            strategy={verticalListSortingStrategy}
+          >
+            <div className='grid gap-1 border-b border-emerald-500/40 pb-1'>
+              {pinned.map((text) => (
+                <PinnedText key={text.layer.id} id={text.layer.id} locked={text.locked}>
+                  {(handle) => renderText(text, handle)}
+                </PinnedText>
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
+      )}
+      {rest.map((text) => renderText(text))}
       {data && texts.length === 0 && (
         <p className='px-1 text-[10px] leading-4 text-muted-foreground'>{t('story.noText')}</p>
       )}
     </section>
+  )
+}
+
+/** A pinned text, dragged by the handle it gives `children` to move it in the queue. */
+function PinnedText({
+  id,
+  locked,
+  children,
+}: {
+  id: LayerId
+  locked: boolean
+  children: (handle: ReactNode) => ReactNode
+}) {
+  const { t } = useTranslation()
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition } =
+    useSortable({ id, disabled: locked })
+  const handle: ComponentProps<'button'> = { ...attributes, ...listeners }
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className='relative'
+    >
+      {children(
+        <button
+          type='button'
+          ref={setActivatorNodeRef}
+          {...handle}
+          aria-label={t('story.movePin')}
+          title={t('story.movePin')}
+          disabled={locked}
+          className='flex size-5 cursor-grab touch-none items-center justify-center text-muted-foreground disabled:opacity-40'
+        >
+          <GripVertical className='size-3' />
+        </button>,
+      )}
+    </div>
   )
 }
 
@@ -239,6 +352,9 @@ function StoryText({
   number,
   layer,
   locked,
+  pinned,
+  onPin,
+  handle,
 }: {
   page: PageId
   /** Its page is the one the canvas shows. */
@@ -246,6 +362,10 @@ function StoryText({
   number: number
   layer: BlockLayer | TextLayer
   locked: boolean
+  pinned: boolean
+  onPin: () => void
+  /** What drags a pinned text. */
+  handle?: ReactNode
 }) {
   const { t } = useTranslation()
   const ids = isBlockLayer(layer)
@@ -292,7 +412,8 @@ function StoryText({
   return (
     <div
       data-selected={selected}
-      className='group grid grid-cols-[auto_minmax(0,1fr)] gap-1 rounded-md p-1 data-[selected=true]:bg-accent'
+      data-pinned={pinned}
+      className='group grid grid-cols-[auto_minmax(0,1fr)] gap-1 rounded-md p-1 data-[pinned=true]:bg-emerald-500/15 data-[pinned=true]:ring-1 data-[pinned=true]:ring-emerald-500/60 data-[pinned=true]:ring-inset data-[selected=true]:bg-accent data-[pinned=true]:data-[selected=true]:bg-emerald-500/30'
       onFocus={focus}
       // The canvas outlines only the texts of the page it shows.
       onPointerEnter={() => shown && setStoryHover(layer.id)}
@@ -300,6 +421,19 @@ function StoryText({
     >
       <div className='flex flex-col items-center gap-1'>
         <ReadingNumber number={number} sfx={isBlockLayer(layer) && layer.role === 'sfx'} />
+        {handle}
+        <Button
+          type='button'
+          variant='outline'
+          size='icon-xs'
+          aria-label={pinned ? t('story.unpin') : t('story.pin')}
+          title={pinned ? t('story.unpin') : t('story.pin')}
+          disabled={locked}
+          className='size-5 rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 group-data-[pinned=true]:text-emerald-600 group-data-[pinned=true]:opacity-100 group-data-[selected=true]:opacity-100 focus-visible:opacity-100'
+          onClick={onPin}
+        >
+          {pinned ? <PinOff className='size-3' /> : <Pin className='size-3' />}
+        </Button>
         {isBlockLayer(layer) && (
           <Tooltip>
             <TooltipTrigger

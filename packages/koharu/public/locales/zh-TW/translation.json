@@ -174,6 +174,9 @@
       "add_layer": "新增圖層",
       "add_text": "新增文字",
       "clone_stamp": "仿製印章",
+      "pin_text": "固定文字",
+      "unpin_text": "取消固定文字",
+      "move_pin": "調整固定文字順序",
       "delete_layers": "刪除圖層",
       "delete_pages": "刪除頁面",
       "detect": "偵測",
@@ -672,6 +675,9 @@
     "zoom": "縮放"
   },
   "story": {
+    "pin": "置頂固定",
+    "unpin": "取消固定",
+    "movePin": "拖曳排序",
     "copySource": "複製原文",
     "copyPageSource": "複製本頁原文",
     "noText": "此頁面沒有文字。",

@@ -174,6 +174,9 @@
       "add_layer": "Nouveau calque",
       "add_text": "Ajouter du texte",
       "clone_stamp": "Tampon de duplication",
+      "pin_text": "Épingler le texte",
+      "unpin_text": "Désépingler le texte",
+      "move_pin": "Réorganiser les textes épinglés",
       "delete_layers": "Supprimer des calques",
       "delete_pages": "Supprimer des pages",
       "detect": "Détection",
@@ -672,6 +675,9 @@
     "zoom": "Zoom"
   },
   "story": {
+    "pin": "Épingler en haut",
+    "unpin": "Désépingler",
+    "movePin": "Glisser pour réorganiser",
     "copySource": "Copier le texte source",
     "copyPageSource": "Copier le texte source de la page",
     "noText": "Aucun texte sur cette page.",

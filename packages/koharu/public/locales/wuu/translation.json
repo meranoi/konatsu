@@ -174,6 +174,9 @@
       "add_layer": "新建图层",
       "add_text": "加文字",
       "clone_stamp": "仿制图章",
+      "pin_text": "固定文本",
+      "unpin_text": "取消固定文本",
+      "move_pin": "调整固定文本顺序",
       "delete_layers": "删脱图层",
       "delete_pages": "删脱页面",
       "detect": "检测",
@@ -672,6 +675,9 @@
     "zoom": "缩放"
   },
   "story": {
+    "pin": "置顶固定",
+    "unpin": "取消固定",
+    "movePin": "拖动排序",
     "copySource": "复制原文",
     "copyPageSource": "复制本页原文",
     "noText": "箇页浪呒没文字。",

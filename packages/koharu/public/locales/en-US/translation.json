@@ -174,6 +174,9 @@
       "add_layer": "New layer",
       "add_text": "Add text",
       "clone_stamp": "Clone Stamp",
+      "pin_text": "Pin text",
+      "unpin_text": "Unpin text",
+      "move_pin": "Reorder pinned texts",
       "delete_layers": "Delete layers",
       "delete_pages": "Delete pages",
       "detect": "Detection",
@@ -672,6 +675,9 @@
     "zoom": "Zoom"
   },
   "story": {
+    "pin": "Pin to top",
+    "unpin": "Unpin",
+    "movePin": "Drag to reorder",
     "copySource": "Copy Source Text",
     "copyPageSource": "Copy Page Source Text",
     "noText": "No text on this page.",
