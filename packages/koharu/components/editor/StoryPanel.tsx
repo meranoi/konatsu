@@ -378,6 +378,17 @@ function StoryText({
   handle?: ReactNode
 }) {
   const { t } = useTranslation()
+  const copy = useMutation({
+    mutationFn: (text: string) => navigator.clipboard.writeText(text),
+    onSuccess: () => setTimeout(() => copy.reset(), 1500),
+  })
+  const badge = (
+    <ReadingNumber
+      number={number}
+      sfx={isBlockLayer(layer) && layer.role === 'sfx'}
+      pin={pinNumber}
+    />
+  )
   const ids = isBlockLayer(layer)
     ? [layer.id, layer.cleanup?.id, layer.mask?.id].filter((id): id is LayerId => id !== undefined)
     : [layer.id]
@@ -430,11 +441,20 @@ function StoryText({
       onPointerLeave={() => setStoryHover(null)}
     >
       <div className='flex flex-col items-center gap-1'>
-        <ReadingNumber
-          number={number}
-          sfx={isBlockLayer(layer) && layer.role === 'sfx'}
-          pin={pinNumber}
-        />
+        {isBlockLayer(layer) ? (
+          <button
+            type='button'
+            aria-label={t('story.copySource')}
+            title={t('story.copySource')}
+            disabled={!plainText(layer.source).trim()}
+            className='cursor-pointer rounded-full enabled:hover:ring-2 enabled:hover:ring-ring/50 disabled:cursor-default'
+            onClick={() => copy.mutate(sourceLines([plainText(layer.source)]))}
+          >
+            {copy.isSuccess ? <Check className='size-4' /> : badge}
+          </button>
+        ) : (
+          badge
+        )}
         {handle}
         <Button
           type='button'
@@ -489,16 +509,6 @@ function StoryText({
             <MoreHorizontal className='size-3' />
           </DropdownMenuTrigger>
           <DropdownMenuContent align='start' className='w-auto min-w-20'>
-            {isBlockLayer(layer) && (
-              <DropdownMenuItem
-                disabled={!plainText(layer.source).trim()}
-                onClick={() =>
-                  void navigator.clipboard.writeText(sourceLines([plainText(layer.source)]))
-                }
-              >
-                {t('story.copySource')}
-              </DropdownMenuItem>
-            )}
             {isBlockLayer(layer) &&
               (['recognize', 'inpaint'] as const).map((stage) => (
                 <DropdownMenuItem
