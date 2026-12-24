@@ -1,0 +1,58 @@
+name: My release
+
+# Commit with "[release v0.2]" in the title to publish the build as 0.128-v0.2.
+on:
+  push:
+    branches: ['konatsu']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: contains(github.event.head_commit.message, '[release ')
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Without this, gh can pick the repository this one was forked from.
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      # First, so a mistyped or reused version fails in seconds, not after the build.
+      - name: Read the version from the commit title
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          title=$(printf '%s\n' "$MESSAGE" | head -n 1)
+          version=$(printf '%s\n' "$title" | sed -nE 's/.*\[release (v[0-9]+(\.[0-9]+)*)\].*/\1/p')
+          if [ -z "$version" ]; then
+            echo "::error::The title needs a version like [release v0.2]"
+            exit 1
+          fi
+          base=$(sed -nE 's/^version = "([0-9]+\.[0-9]+)\..*/\1/p' Cargo.toml | head -n 1)
+          tag="$base-$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "::error::Release $tag already exists"
+            exit 1
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - uses: oven-sh/setup-bun@v2
+      - name: Install system packages
+        run: |
+          sudo apt update
+          sudo apt install --no-install-recommends \
+            libgtk-4-dev build-essential llvm curl wget file libxdo-dev \
+            libssl-dev libayatana-appindicator3-dev librsvg2-dev nasm
+      - run: bun install
+      - name: Build packages
+        run: >-
+          cargo tauri build --config
+          '{"bundle":{"createUpdaterArtifacts":false},"plugins":{"updater":{"endpoints":[]}}}'
+      - name: Publish the release
+        run: |
+          mkdir dist
+          for file in target/release/bundle/{appimage/*.AppImage,deb/*.deb,rpm/*.rpm}; do
+            cp "$file" "dist/Koharu-$TAG-x86_64.${file##*.}"
+          done
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" \
+            --title "Koharu $TAG" --notes "Built from commit $GITHUB_SHA."
