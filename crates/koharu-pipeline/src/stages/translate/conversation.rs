@@ -40,9 +40,9 @@ pub(super) fn history(
         .map(|before| before.id)
         .take_while(|&before| before != page)
         .filter_map(|before| {
-            let (texts, translations): (Vec<_>, Vec<_>) = project
-                .blocks(before)
-                .ok()?
+            let mut ordered = project.blocks(before).ok()?;
+            project.pinned_first(&mut ordered);
+            let (texts, translations): (Vec<_>, Vec<_>) = ordered
                 .into_iter()
                 .filter_map(|(_, block)| {
                     let translation = block.translation.as_ref()?;

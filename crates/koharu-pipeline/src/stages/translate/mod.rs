@@ -202,8 +202,9 @@ fn page(member: &Member, vision: bool, target: &LanguageIdentifier) -> Result<Op
         Some((project, scan)) => (project, Some(sight(&scan)?)),
         None => (member.session.lock().project(), None),
     };
-    let (blocks, texts): (Vec<_>, Vec<_>) = member
-        .blocks(&project)
+    let mut ordered = member.blocks(&project);
+    project.pinned_first(&mut ordered);
+    let (blocks, texts): (Vec<_>, Vec<_>) = ordered
         .into_iter()
         .map(|(id, block)| {
             let text = block.source.content.text();
@@ -417,6 +418,70 @@ mod tests {
             .map(|(_, block)| block.translation.as_ref().map(|text| text.content.text()))
             .collect();
         assert_eq!(translations, [None, Some("Cat".to_owned())]);
+        Ok(())
+    }
+
+    #[test]
+    fn pinned_blocks_lead_the_history() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut session =
+            Session::create(dir.path().join("test.khr"), koharu_scene::Meta::default())?;
+        let size = json!({"width": 400, "height": 400});
+        let mut ops = vec![
+            json!({"op": "add_page", "id": "$a", "index": 0, "size": size}),
+            json!({"op": "add_page", "id": "$b", "index": 1, "size": size}),
+        ];
+        for n in 1..=6 {
+            ops.push(
+                json!({"op": "add_layer", "id": format!("$l{n}"), "page": "$a",
+                "index": n - 1, "layer": {"kind": "block", "source": {
+                    "content": n.to_string(), "language": "ja",
+                    "frame": {"box": {"bounds":
+                        {"x": 20.0, "y": 20.0, "width": 40.0, "height": 40.0}}},
+                }}}),
+            );
+        }
+        for (pin, n) in [3, 6, 5].into_iter().enumerate() {
+            ops.push(json!({"op": "set_attribute", "layer": format!("$l{n}"),
+                "namespace": "story", "key": "pin", "value": pin + 1}));
+        }
+        session.apply(Edit {
+            label: "test".to_owned(),
+            ops: serde_json::from_value(json!(ops))?,
+        })?;
+        let project = session.project();
+        let pages: Vec<_> = project.pages().map(|page| page.id).collect();
+        let translated = project
+            .blocks(pages[0])?
+            .into_iter()
+            .map(|(id, block)| Translated {
+                block: id,
+                source: langid!("ja"),
+                text: format!("t{}", block.source.content.text()),
+                placed: Some(json!({})),
+            })
+            .collect();
+        let config = TranslatorConfig::default();
+        let ops = written(&project, translated, &config);
+        session.apply(Edit {
+            label: "translate".to_owned(),
+            ops,
+        })?;
+        let project = session.project();
+        let target = project.blocks(pages[0])?[0]
+            .1
+            .translation
+            .as_ref()
+            .context("a translation")?
+            .language
+            .clone();
+
+        let history = conversation::history(&project, pages[1], &target);
+        assert_eq!(history[0].texts, ["3", "6", "5", "1", "2", "4"]);
+        assert_eq!(
+            history[0].translations,
+            ["t3", "t6", "t5", "t1", "t2", "t4"]
+        );
         Ok(())
     }
 

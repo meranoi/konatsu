@@ -347,6 +347,20 @@ impl Project {
             .collect())
     }
 
+    /// Moves the blocks pinned in the Story tab to the front, in their queue's
+    /// order, and leaves the rest as they were. The interface writes the pin,
+    /// as `lib/pins.ts` names it.
+    pub fn pinned_first(&self, blocks: &mut [(LayerId, &Block)]) {
+        let pin = |id: LayerId| {
+            self.layer(id)
+                .ok()
+                .and_then(|layer| layer.attributes.get("story")?.get("pin")?.as_f64())
+                .unwrap_or(f64::INFINITY)
+        };
+        // Stable, so blocks without a pin keep their reading order.
+        blocks.sort_by(|(a, _), (b, _)| pin(*a).total_cmp(&pin(*b)));
+    }
+
     pub(crate) fn tiles(&self, layer: LayerId) -> Option<&TileMap> {
         self.tiles.get(&layer)
     }
