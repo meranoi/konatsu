@@ -7,6 +7,7 @@ on:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -24,11 +25,21 @@ jobs:
         run: >-
           cargo tauri build --config
           '{"bundle":{"createUpdaterArtifacts":false},"plugins":{"updater":{"endpoints":[]}}}'
-      - uses: actions/upload-artifact@v7
+      - name: Upload AppImage
+        uses: actions/upload-artifact@v7
         with:
-          name: koharu-linux
-          path: |
-            target/release/bundle/appimage/*.AppImage
-            target/release/bundle/deb/*.deb
-            target/release/bundle/rpm/*.rpm
+          path: target/release/bundle/appimage/*.AppImage
+          archive: false
+          if-no-files-found: error
+      - name: Upload deb
+        uses: actions/upload-artifact@v7
+        with:
+          path: target/release/bundle/deb/*.deb
+          archive: false
+          if-no-files-found: error
+      - name: Upload rpm
+        uses: actions/upload-artifact@v7
+        with:
+          path: target/release/bundle/rpm/*.rpm
+          archive: false
           if-no-files-found: error
