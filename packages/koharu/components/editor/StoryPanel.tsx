@@ -236,6 +236,9 @@ function StoryPage({
       layer={layer}
       locked={locked}
       pinned={pin !== null}
+      pinNumber={
+        pin === null ? undefined : pinned.findIndex((text) => text.layer.id === layer.id) + 1
+      }
       onPin={() => send(setPin, layer.id, pin === null ? nextPin : null)}
       handle={handle}
     />
@@ -353,6 +356,7 @@ function StoryText({
   layer,
   locked,
   pinned,
+  pinNumber,
   onPin,
   handle,
 }: {
@@ -363,6 +367,8 @@ function StoryText({
   layer: BlockLayer | TextLayer
   locked: boolean
   pinned: boolean
+  /** A pinned text's place in the queue, from 1. */
+  pinNumber?: number
   onPin: () => void
   /** What drags a pinned text. */
   handle?: ReactNode
@@ -420,7 +426,11 @@ function StoryText({
       onPointerLeave={() => setStoryHover(null)}
     >
       <div className='flex flex-col items-center gap-1'>
-        <ReadingNumber number={number} sfx={isBlockLayer(layer) && layer.role === 'sfx'} />
+        <ReadingNumber
+          number={number}
+          sfx={isBlockLayer(layer) && layer.role === 'sfx'}
+          pin={pinNumber}
+        />
         {handle}
         <Button
           type='button'
