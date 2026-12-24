@@ -3,7 +3,7 @@ name: My Linux build
 on:
   workflow_dispatch:
   push:
-    branches: ['my-features']
+    branches: ['konatsu']
 
 jobs:
   build:
