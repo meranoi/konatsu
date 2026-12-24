@@ -447,7 +447,7 @@ function StoryText({
             aria-label={t('story.copySource')}
             title={t('story.copySource')}
             disabled={!plainText(layer.source).trim()}
-            className='cursor-pointer rounded-full enabled:hover:ring-2 enabled:hover:ring-ring/50 disabled:cursor-default'
+            className='flex h-4 min-w-4 cursor-pointer items-center justify-center rounded-full enabled:hover:ring-2 enabled:hover:ring-ring/50 disabled:cursor-default'
             onClick={() => copy.mutate(sourceLines([plainText(layer.source)]))}
           >
             {copy.isSuccess ? <Check className='size-4' /> : badge}
