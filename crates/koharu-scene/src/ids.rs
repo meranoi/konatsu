@@ -25,6 +25,12 @@ pub struct PageId(pub Uuid);
 #[derive(Clone, Copy, Debug, Display, Eq, FromStr, Hash, Ord, PartialEq, PartialOrd)]
 pub struct LayerId(pub Uuid);
 
+/// A Story tab tag, a type or a speaker; stored, so a rename keeps it.
+#[derive(Serialize, Deserialize, Type, JsonSchema)]
+#[serde(transparent)]
+#[derive(Clone, Copy, Debug, Display, Eq, FromStr, Hash, Ord, PartialEq, PartialOrd)]
+pub struct StoryTagId(pub Uuid);
+
 /// An existing page or layer id, or `$label` for one created earlier in the
 /// same edit.
 // The agent's `edit` schema repeats this at every ref, and explains a label

@@ -112,7 +112,7 @@ pub(crate) fn changed(before: &Project, after: &Project) -> (PageChanges, BTreeS
     }
     // A style in it sets the font of every text of its kernel, so every page
     // draws anew.
-    if before.meta != after.meta {
+    if before.meta.styles != after.meta.styles {
         changed.extend(after.pages.keys().copied());
     }
     let stayed_before = before

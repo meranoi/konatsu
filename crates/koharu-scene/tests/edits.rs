@@ -4,8 +4,8 @@
 mod common;
 use common::*;
 use koharu_scene::{
-    Content, Direction, Error, LanguageIdentifier, LayerId, LayerKind, Op, PageId, Ref, RichText,
-    Session, Text,
+    Content, Direction, Error, LanguageIdentifier, LayerId, LayerKind, Meta, Op, PageId, Ref, Rgba,
+    RichText, Session, StoryTag, Text,
 };
 use serde_json::{Value, json};
 
@@ -881,4 +881,84 @@ fn every_change_reaches_a_subscriber() {
     assert!(change.layers.contains(&layer), "{change:?}");
     session.redo().expect("redo").expect("a step");
     assert!(changes.try_recv().is_ok());
+}
+
+#[test]
+fn story_tags_survive_reopening_and_undo() {
+    let (_dir, path) = path();
+    let mut session = Session::create(&path, Meta::default()).expect("a project");
+    page(&mut session);
+    let preloaded = session.project().meta().clone();
+    assert_eq!(
+        preloaded
+            .types
+            .iter()
+            .map(|tag| tag.name.as_str())
+            .collect::<Vec<_>>(),
+        ["Dialogue", "Monologue", "Narration", "Note"]
+    );
+    assert!(preloaded.speakers.is_empty());
+    let white = Rgba([1.0, 1.0, 1.0, 1.0]);
+    let black = Rgba([0.0, 0.0, 0.0, 1.0]);
+    assert!(
+        preloaded
+            .types
+            .iter()
+            .all(|tag| tag.background == white && tag.color == black)
+    );
+
+    // Rename Dialogue, delete Note, and add a speaker, keeping the id a text
+    // will name.
+    let dialogue = preloaded.types[0].id;
+    let mut types = preloaded.types.clone();
+    types[0].name = "Speech".to_owned();
+    types.pop();
+    let speaker: StoryTag = serde_json::from_value(json!({
+        "id": "5f1d0c0a-2b3c-4d5e-8f60-000000000001",
+        "name": "Tanaka",
+        "background": [1.0, 1.0, 1.0, 1.0],
+        "color": [0.0, 0.0, 0.0, 1.0],
+        "instruction": "A character who speaks.",
+    }))
+    .expect("a speaker");
+    let patch = json!({
+        "types": serde_json::to_value(&types).expect("types serialize"),
+        "speakers": [serde_json::to_value(&speaker).expect("a speaker serializes")],
+    });
+    let change = apply(
+        &mut session,
+        vec![json!({"op": "update_meta", "patch": patch})],
+    )
+    .expect("an edit");
+    assert!(
+        change.pages.changed.is_empty(),
+        "changing tags redraws no page"
+    );
+    let edited = session.project().meta().clone();
+    assert_eq!(edited.types[0].id, dialogue, "a rename keeps the id");
+    assert_eq!(edited.types[0].name, "Speech");
+    assert_eq!(edited.types.len(), 3, "Note was deleted");
+    assert_eq!(edited.speakers.len(), 1);
+    assert_eq!(edited.speakers[0], speaker);
+
+    // Undo reverses the whole edit, and redo brings it back.
+    session.undo().expect("undo").expect("a step");
+    assert_eq!(session.project().meta(), &preloaded);
+    session.redo().expect("redo").expect("a step");
+    assert_eq!(session.project().meta(), &edited);
+
+    // The lists are stored, and a deletion isn't reversed by the defaults.
+    drop(session);
+    let mut session = Session::open(&path, Meta::default()).expect("it opens");
+    assert_eq!(session.project().meta(), &edited);
+
+    // Clearing every type is kept, rather than the preloaded ones returning.
+    apply(
+        &mut session,
+        vec![json!({"op": "update_meta", "patch": {"types": []}})],
+    )
+    .expect("an edit");
+    drop(session);
+    let session = Session::open(&path, Meta::default()).expect("it opens");
+    assert!(session.project().meta().types.is_empty());
 }

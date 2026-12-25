@@ -758,6 +758,10 @@ export type Memory = {
 export type Meta = {
   /**  The faces it sets in place of Preferences', by kernel, then script. */
   styles?: Partial<{ [key in Kernel]: { [key in string]: Face } }>
+  /**  The types a text can be, of which it picks at most one. */
+  types?: StoryTag[]
+  /**  The speakers a text can name, any number of them. */
+  speakers?: StoryTag[]
 }
 
 /**  A model the translator or the agent can use, as rig's catalog describes it. */
@@ -1375,6 +1379,25 @@ export type Story = {
   shown: boolean
   hovered: LayerId | null
 }
+
+/**
+ *  A Story tab tag a text can wear, whether it's a type or a speaker: a
+ *  permanent id, what it's called, its tag's colours, and what it tells the
+ *  translator.
+ */
+export type StoryTag = {
+  id: StoryTagId
+  name: string
+  /**  The tag's background, as sRGB with straight alpha. */
+  background: Rgba
+  /**  The tag's text colour, as sRGB with straight alpha. */
+  color: Rgba
+  /**  What the tag means, for the translator to read. */
+  instruction: string
+}
+
+/**  A Story tab tag, a type or a speaker; stored, so a rename keeps it. */
+export type StoryTagId = string
 
 export type Stroke = {
   color: Rgba

@@ -13,7 +13,7 @@ use specta::Type;
 
 use crate::{
     Blend, Block, Content, Error, Face, Hash, Kernel, Layer, LayerId, LayerKind, Offset, Opacity,
-    PageId, PixelFormat, ProjectId, Rect, Result, Script, Size,
+    PageId, PixelFormat, ProjectId, Rect, Result, Rgba, Script, Size, StoryTagId, Uuid,
 };
 
 /// A picture's stored tiles: tile position, then the hash of its compressed
@@ -35,13 +35,78 @@ pub struct Project {
 
 /// What a project holds beyond its pages, kept as one value, so holding more
 /// is adding a field.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Type)]
 #[serde(deny_unknown_fields)]
 pub struct Meta {
     /// The faces it sets in place of Preferences', by kernel, then script.
     #[serde(default)]
     #[specta(type = BTreeMap<Kernel, BTreeMap<String, Face>>)]
     pub styles: OrdMap<Kernel, OrdMap<Script, Face>>,
+    /// The types a text can be, of which it picks at most one.
+    #[serde(default = "preloaded_types")]
+    pub types: Vec<StoryTag>,
+    /// The speakers a text can name, any number of them.
+    #[serde(default)]
+    pub speakers: Vec<StoryTag>,
+}
+
+impl Default for Meta {
+    fn default() -> Self {
+        Self {
+            styles: OrdMap::default(),
+            types: preloaded_types(),
+            speakers: Vec::new(),
+        }
+    }
+}
+
+/// A Story tab tag a text can wear, whether it's a type or a speaker: a
+/// permanent id, what it's called, its tag's colours, and what it tells the
+/// translator.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Type)]
+#[serde(deny_unknown_fields)]
+pub struct StoryTag {
+    pub id: StoryTagId,
+    pub name: String,
+    /// The tag's background, as sRGB with straight alpha.
+    pub background: Rgba,
+    /// The tag's text colour, as sRGB with straight alpha.
+    pub color: Rgba,
+    /// What the tag means, for the translator to read.
+    pub instruction: String,
+}
+
+/// The types a project starts with, until the user changes the list.
+fn preloaded_types() -> Vec<StoryTag> {
+    let tag = |id: &str, name: &str, instruction: &str| StoryTag {
+        id: StoryTagId(Uuid::parse_str(id).expect("a preloaded type's id")),
+        name: name.to_owned(),
+        background: Rgba([1.0, 1.0, 1.0, 1.0]),
+        color: Rgba([0.0, 0.0, 0.0, 1.0]),
+        instruction: instruction.to_owned(),
+    };
+    vec![
+        tag(
+            "4a6b9c01-1d2e-4f3a-8b4c-000000000001",
+            "Dialogue",
+            "A character speaking aloud.",
+        ),
+        tag(
+            "4a6b9c01-1d2e-4f3a-8b4c-000000000002",
+            "Monologue",
+            "A character's inner thoughts, not spoken aloud.",
+        ),
+        tag(
+            "4a6b9c01-1d2e-4f3a-8b4c-000000000003",
+            "Narration",
+            "Narrator or caption text outside speech balloons.",
+        ),
+        tag(
+            "4a6b9c01-1d2e-4f3a-8b4c-000000000004",
+            "Note",
+            "Author's note, editorial text, or translator's note.",
+        ),
+    ]
 }
 
 /// A page: its size, the scan under it, and its layers with everything
