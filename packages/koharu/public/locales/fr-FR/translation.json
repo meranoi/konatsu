@@ -686,6 +686,8 @@
     "translationHidden": "Traduction masquée",
     "context": "Contexte de l’action",
     "contextPlaceholder": "Saisissez le contexte de l’action de ce texte...",
+    "type": "Type",
+    "speaker": "Locuteur",
     "pin": "Épingler en haut",
     "unpin": "Désépingler",
     "movePin": "Glisser pour réorganiser",

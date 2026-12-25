@@ -50,7 +50,8 @@ import { send, showPage, usePageStory, useProject } from '@/lib/queries'
 import { deleteLayers, setSourceText, setText } from '@/lib/scene'
 import { sourceLines } from '@/lib/sourceText'
 import { useKoharuStore } from '@/lib/store'
-import { commands, type LayerId, type PageId } from '@koharu/ipc/protocol'
+import { speakerIdsOf, typeOf } from '@/lib/tags'
+import { commands, type LayerId, type PageId, type StoryTag } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
 import {
   DropdownMenu,
@@ -73,6 +74,8 @@ import { cn } from '@koharu/ui/lib/utils'
 export function StoryPanel() {
   const { t } = useTranslation()
   const project = useProject().data
+  const types = project?.meta?.types ?? []
+  const speakers = project?.meta?.speakers ?? []
   const pages = project?.pages ?? []
   const shown = project?.page ?? null
   const finding = useFind((state) => state.opened > 0)
@@ -161,6 +164,8 @@ export function StoryPanel() {
                     number={item.index + 1}
                     shown={page.id === shown}
                     measure={virtualizer.measureElement}
+                    types={types}
+                    speakers={speakers}
                   />
                 </div>
               )
@@ -178,11 +183,15 @@ function StoryPage({
   number,
   shown,
   measure,
+  types,
+  speakers,
 }: {
   page: PageId
   number: number
   shown: boolean
   measure: (node: Element | null) => void
+  types: StoryTag[]
+  speakers: StoryTag[]
 }) {
   const { t } = useTranslation()
   const data = usePageStory(page).data
@@ -247,6 +256,8 @@ function StoryPage({
         pin === null ? undefined : pinned.findIndex((text) => text.layer.id === layer.id) + 1
       }
       onPin={() => send(setPin, layer.id, pin === null ? nextPin : null)}
+      types={types}
+      speakers={speakers}
       handle={handle}
     />
   )
@@ -365,6 +376,8 @@ function StoryText({
   pinned,
   pinNumber,
   onPin,
+  types,
+  speakers,
   handle,
 }: {
   page: PageId
@@ -377,6 +390,8 @@ function StoryText({
   /** A pinned text's place in the queue, from 1. */
   pinNumber?: number
   onPin: () => void
+  types: StoryTag[]
+  speakers: StoryTag[]
   /** What drags a pinned text. */
   handle?: ReactNode
 }) {
@@ -544,6 +559,10 @@ function StoryText({
                 hide_translation: marked(layer, 'hide_translation'),
                 ignore_inpaint: marked(layer, 'ignore_inpaint'),
               }}
+              typeId={typeOf(layer)}
+              speakerIds={speakerIdsOf(layer)}
+              types={types}
+              speakers={speakers}
             />
             {kind && (
               <span className='px-0.5 text-[8px] font-medium tracking-[0.06em] text-muted-foreground uppercase'>

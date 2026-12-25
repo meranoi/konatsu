@@ -686,6 +686,8 @@
     "translationHidden": "Çeviri gizli",
     "context": "Eylem bağlamı",
     "contextPlaceholder": "Bu kaynak için eylem bağlamı yazın...",
+    "type": "Tür",
+    "speaker": "Konuşmacı",
     "pin": "Üste sabitle",
     "unpin": "Sabitlemeyi kaldır",
     "movePin": "Sıralamak için sürükle",

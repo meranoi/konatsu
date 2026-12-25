@@ -686,6 +686,8 @@
     "translationHidden": "翻訳は非表示",
     "context": "場面の状況",
     "contextPlaceholder": "この原文の場面の状況を入力...",
+    "type": "種類",
+    "speaker": "話者",
     "pin": "上部にピン留め",
     "unpin": "ピン留めを解除",
     "movePin": "ドラッグで並べ替え",

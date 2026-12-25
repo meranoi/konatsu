@@ -686,6 +686,8 @@
     "translationHidden": "譯文已隱藏",
     "context": "畫面動作",
     "contextPlaceholder": "輸入這句原文的畫面動作...",
+    "type": "類型",
+    "speaker": "說話者",
     "pin": "置頂固定",
     "unpin": "取消固定",
     "movePin": "拖曳排序",

@@ -686,6 +686,8 @@
     "translationHidden": "Đã ẩn bản dịch",
     "context": "Ngữ cảnh hành động",
     "contextPlaceholder": "Nhập ngữ cảnh hành động cho văn bản gốc này...",
+    "type": "Loại",
+    "speaker": "Người nói",
     "pin": "Ghim lên đầu",
     "unpin": "Bỏ ghim",
     "movePin": "Kéo để sắp xếp lại",

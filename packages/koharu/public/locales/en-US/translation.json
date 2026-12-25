@@ -686,6 +686,8 @@
     "translationHidden": "Translation hidden",
     "context": "Action Context",
     "contextPlaceholder": "Type an action context for this source...",
+    "type": "Type",
+    "speaker": "Speaker",
     "pin": "Pin to top",
     "unpin": "Unpin",
     "movePin": "Drag to reorder",
