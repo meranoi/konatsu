@@ -46,12 +46,12 @@ jobs:
       - run: bun install
       - name: Build packages
         run: >-
-          cargo tauri build --config
+          cargo tauri build --bundles deb,appimage --config
           '{"bundle":{"createUpdaterArtifacts":false},"plugins":{"updater":{"endpoints":[]}}}'
       - name: Publish the release
         run: |
           mkdir dist
-          for file in target/release/bundle/{appimage/*.AppImage,deb/*.deb,rpm/*.rpm}; do
+          for file in target/release/bundle/{appimage/*.AppImage,deb/*.deb}; do
             cp "$file" "dist/Koharu-$TAG-x86_64.${file##*.}"
           done
           gh release create "$TAG" dist/* --target "$GITHUB_SHA" \
