@@ -677,7 +677,8 @@
   },
   "story": {
     "addContext": "Contexte",
-    "context": "Décrire l’action",
+    "context": "Contexte de l’action",
+    "contextPlaceholder": "Saisissez le contexte de l’action de ce texte...",
     "pin": "Épingler en haut",
     "unpin": "Désépingler",
     "movePin": "Glisser pour réorganiser",

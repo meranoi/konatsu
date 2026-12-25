@@ -1,7 +1,7 @@
 'use client'
 
 import { Plus } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { setContext } from '@/lib/context'
@@ -28,6 +28,11 @@ export function ContextRow({
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  // The list the row scrolls in, which the pop-up stays inside.
+  const [list, setList] = useState<Element | null>(null)
+  const findList = useCallback((node: HTMLElement | null) => {
+    if (node) setList(node.closest('[data-slot=scroll-area-viewport]'))
+  }, [])
   // What's typed and not yet saved, or null.
   const draft = useRef<string | null>(null)
 
@@ -44,7 +49,10 @@ export function ContextRow({
   // Every row keeps its height, so nothing shifts as the button shows.
   if (locked) {
     return (
-      <p className='min-h-5 px-0.5 text-[11px] leading-4 break-words whitespace-pre-wrap text-muted-foreground italic'>
+      <p
+        className='h-5 min-w-0 truncate px-0.5 text-[11px] leading-5 text-muted-foreground italic'
+        title={context}
+      >
         {context}
       </p>
     )
@@ -61,12 +69,13 @@ export function ContextRow({
       }}
     >
       <PopoverTrigger
+        ref={findList}
         render={
           <button
             type='button'
             className={
               context
-                ? 'min-h-5 w-full cursor-pointer rounded-sm px-0.5 text-left text-[11px] leading-4 break-words whitespace-pre-wrap text-muted-foreground italic hover:bg-muted'
+                ? 'block h-5 w-full min-w-0 cursor-pointer truncate rounded-sm px-0.5 text-left text-[11px] leading-5 text-muted-foreground italic hover:bg-muted'
                 : 'flex h-5 w-fit cursor-pointer items-center gap-0.5 rounded-sm px-0.5 text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-muted focus-visible:opacity-100 data-popup-open:opacity-100'
             }
           />
@@ -79,11 +88,19 @@ export function ContextRow({
           </>
         )}
       </PopoverTrigger>
-      <PopoverContent align='start' side='top'>
-        <PopoverTitle>{t('story.context')}</PopoverTitle>
+      {/* Hidden while its line is scrolled out of the list, and back when it returns. */}
+      <PopoverContent
+        align='start'
+        side='top'
+        collisionBoundary={list ?? undefined}
+        positionerClassName='data-anchor-hidden:invisible'
+        className='w-64 max-w-(--available-width)'
+      >
+        <PopoverTitle className='text-[10.5px]'>{t('story.context')}</PopoverTitle>
         <Textarea
           aria-label={t('story.context')}
           rows={3}
+          placeholder={t('story.contextPlaceholder')}
           defaultValue={context}
           onChange={(event) => {
             draft.current = event.target.value

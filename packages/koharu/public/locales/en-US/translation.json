@@ -677,7 +677,8 @@
   },
   "story": {
     "addContext": "Context",
-    "context": "Give Action Context",
+    "context": "Action Context",
+    "contextPlaceholder": "Type an action context for this source...",
     "pin": "Pin to top",
     "unpin": "Unpin",
     "movePin": "Drag to reorder",

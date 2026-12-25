@@ -677,7 +677,8 @@
   },
   "story": {
     "addContext": "情境",
-    "context": "描述画面动作",
+    "context": "画面动作",
+    "contextPlaceholder": "输入这句原文的画面动作...",
     "pin": "置顶固定",
     "unpin": "取消固定",
     "movePin": "拖动排序",

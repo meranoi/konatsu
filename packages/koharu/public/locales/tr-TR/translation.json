@@ -677,7 +677,8 @@
   },
   "story": {
     "addContext": "Bağlam",
-    "context": "Eylem bağlamı ver",
+    "context": "Eylem bağlamı",
+    "contextPlaceholder": "Bu kaynak için eylem bağlamı yazın...",
     "pin": "Üste sabitle",
     "unpin": "Sabitlemeyi kaldır",
     "movePin": "Sıralamak için sürükle",

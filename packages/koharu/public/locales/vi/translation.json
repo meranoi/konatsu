@@ -677,7 +677,8 @@
   },
   "story": {
     "addContext": "Ngữ cảnh",
-    "context": "Mô tả hành động",
+    "context": "Ngữ cảnh hành động",
+    "contextPlaceholder": "Nhập ngữ cảnh hành động cho văn bản gốc này...",
     "pin": "Ghim lên đầu",
     "unpin": "Bỏ ghim",
     "movePin": "Kéo để sắp xếp lại",

@@ -677,7 +677,8 @@
   },
   "story": {
     "addContext": "상황",
-    "context": "장면 상황 입력",
+    "context": "장면 상황",
+    "contextPlaceholder": "이 원문의 장면 상황을 입력...",
     "pin": "상단에 고정",
     "unpin": "고정 해제",
     "movePin": "드래그하여 순서 변경",
