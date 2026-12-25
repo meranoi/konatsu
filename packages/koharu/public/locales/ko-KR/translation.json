@@ -177,6 +177,7 @@
       "pin_text": "텍스트 고정",
       "unpin_text": "텍스트 고정 해제",
       "move_pin": "고정 텍스트 순서 변경",
+      "set_mark": "표시 변경",
       "set_context": "상황 설정",
       "delete_layers": "레이어 삭제",
       "delete_pages": "페이지 삭제",
@@ -676,7 +677,11 @@
     "zoom": "확대/축소"
   },
   "story": {
-    "addContext": "상황",
+    "addMark": "표시",
+    "ignoreTranslation": "번역 제외",
+    "ignoreInpaint": "인페인팅 제외",
+    "noTranslation": "번역 안 함",
+    "noInpaint": "인페인팅 안 함",
     "context": "장면 상황",
     "contextPlaceholder": "이 원문의 장면 상황을 입력...",
     "pin": "상단에 고정",

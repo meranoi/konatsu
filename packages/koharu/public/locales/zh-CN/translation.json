@@ -177,6 +177,7 @@
       "pin_text": "固定文本",
       "unpin_text": "取消固定文本",
       "move_pin": "调整固定文本顺序",
+      "set_mark": "更改标记",
       "set_context": "设置情境",
       "delete_layers": "删除图层",
       "delete_pages": "删除页面",
@@ -676,7 +677,11 @@
     "zoom": "缩放"
   },
   "story": {
-    "addContext": "情境",
+    "addMark": "标记",
+    "ignoreTranslation": "忽略翻译",
+    "ignoreInpaint": "忽略修复",
+    "noTranslation": "不翻译",
+    "noInpaint": "不修复",
     "context": "画面动作",
     "contextPlaceholder": "输入这句原文的画面动作...",
     "pin": "置顶固定",

@@ -44,6 +44,7 @@ pub(super) fn history(
             project.pinned_first(&mut ordered);
             let (texts, translations): (Vec<_>, Vec<_>) = ordered
                 .into_iter()
+                .filter(|(id, _)| !project.marked(*id, "ignore_translation"))
                 .filter_map(|(_, block)| {
                     let translation = block.translation.as_ref()?;
                     // One typed where the model gave none is undetermined, and

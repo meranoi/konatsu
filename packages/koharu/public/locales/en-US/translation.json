@@ -177,6 +177,7 @@
       "pin_text": "Pin text",
       "unpin_text": "Unpin text",
       "move_pin": "Reorder pinned texts",
+      "set_mark": "Change marks",
       "set_context": "Set context",
       "delete_layers": "Delete layers",
       "delete_pages": "Delete pages",
@@ -676,7 +677,11 @@
     "zoom": "Zoom"
   },
   "story": {
-    "addContext": "Context",
+    "addMark": "Mark",
+    "ignoreTranslation": "Ignore Translation",
+    "ignoreInpaint": "Ignore Inpainting",
+    "noTranslation": "No translation",
+    "noInpaint": "No inpainting",
     "context": "Action Context",
     "contextPlaceholder": "Type an action context for this source...",
     "pin": "Pin to top",

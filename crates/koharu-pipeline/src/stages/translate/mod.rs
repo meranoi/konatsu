@@ -206,6 +206,7 @@ fn page(member: &Member, vision: bool, target: &LanguageIdentifier) -> Result<Op
     project.pinned_first(&mut ordered);
     let (blocks, texts): (Vec<_>, Vec<_>) = ordered
         .into_iter()
+        .filter(|(id, _)| !project.marked(*id, "ignore_translation"))
         .map(|(id, block)| {
             let text = block.source.content.text();
             ((id, block.source.language.clone()), text)
@@ -482,6 +483,16 @@ mod tests {
             history[0].translations,
             ["t3", "t6", "t5", "t1", "t2", "t4"]
         );
+
+        // An ignored line leaves the history, though it was translated.
+        let second = project.blocks(pages[0])?[1].0;
+        session.apply(Edit {
+            label: "ignore".to_owned(),
+            ops: serde_json::from_value(json!([{"op": "set_attribute", "layer": second,
+                "namespace": "story", "key": "ignore_translation", "value": true}]))?,
+        })?;
+        let history = conversation::history(&session.project(), pages[1], &target);
+        assert_eq!(history[0].texts, ["3", "6", "5", "1", "4"]);
         Ok(())
     }
 

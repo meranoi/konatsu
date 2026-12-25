@@ -79,7 +79,7 @@ fn cleanups(
     let cleaned: Vec<LayerId> = member
         .blocks(&project)
         .into_iter()
-        .filter(|(_, block)| !block.cleanup.locked)
+        .filter(|(id, block)| !block.cleanup.locked && !project.marked(*id, "ignore_inpaint"))
         .map(|(id, _)| id)
         .collect();
     let mut cleanups = Vec::new();
@@ -319,5 +319,58 @@ mod tests {
             .expect("work on a page with a scan");
         assert_eq!(work.image.get_pixel(32, 32).0, [0; 3], "the paint shows");
         assert_eq!(dark(&work.image, 64), 0, "the translation is left out");
+    }
+
+    /// A block that ignores inpainting gets no clean-up, and its lettering is
+    /// left for the others to read around.
+    #[test]
+    fn an_ignored_block_is_not_cleaned() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut session =
+            Session::create(dir.path().join("test.khr"), koharu_scene::Meta::default())?;
+        let block = json!({"kind": "block", "source": {"content": "a"}});
+        let change = session.apply(Edit {
+            label: "test".to_owned(),
+            ops: serde_json::from_value(json!([
+                {"op": "add_page", "id": "$p", "index": 0, "size": {"width": 64, "height": 64}},
+                {"op": "add_layer", "page": "$p", "index": 0, "layer": block},
+                {"op": "add_layer", "page": "$p", "index": 1, "layer": block},
+            ]))?,
+        })?;
+        let page = change.pages.added[0];
+        let blocks: Vec<_> = session
+            .project()
+            .blocks(page)?
+            .into_iter()
+            .map(|(id, block)| (id, block.mask.id))
+            .collect();
+        let mut ops = Vec::new();
+        for (&(_, mask), x) in blocks.iter().zip([0, 32]) {
+            ops.push(json!({"op": "write_pixels", "layer": mask,
+                "rect": {"x": x, "y": 0, "width": 16, "height": 16},
+                "pixels": vec![255u8; 256]}));
+        }
+        ops.push(json!({"op": "set_attribute", "layer": blocks[1].0,
+            "namespace": "story", "key": "ignore_inpaint", "value": true}));
+        session.apply(Edit {
+            label: "mask".to_owned(),
+            ops: serde_json::from_value(json!(ops))?,
+        })?;
+        let member = Member {
+            run: RunId(0),
+            job: NodeIndex::new(0),
+            page,
+            index: 0,
+            blocks: None,
+            session: Arc::new(Mutex::new(session)),
+            cancel: CancellationToken::new(),
+            started: Default::default(),
+        };
+
+        let (_, cleaned, left) = cleanups(&member, 64, 64)?;
+        assert_eq!(cleaned.len(), 1);
+        assert_eq!(cleaned[0].block, blocks[0].0);
+        assert_ne!(left.get_pixel(40, 8).0[0], 0, "its lettering is left");
+        Ok(())
     }
 }

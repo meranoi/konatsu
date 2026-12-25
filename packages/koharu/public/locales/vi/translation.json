@@ -177,6 +177,7 @@
       "pin_text": "Ghim văn bản",
       "unpin_text": "Bỏ ghim văn bản",
       "move_pin": "Sắp xếp văn bản đã ghim",
+      "set_mark": "Đổi đánh dấu",
       "set_context": "Đặt ngữ cảnh",
       "delete_layers": "Xóa lớp",
       "delete_pages": "Xóa trang",
@@ -676,7 +677,11 @@
     "zoom": "Thu phóng"
   },
   "story": {
-    "addContext": "Ngữ cảnh",
+    "addMark": "Đánh dấu",
+    "ignoreTranslation": "Bỏ qua dịch",
+    "ignoreInpaint": "Bỏ qua xoá chữ",
+    "noTranslation": "Không dịch",
+    "noInpaint": "Không xoá chữ",
     "context": "Ngữ cảnh hành động",
     "contextPlaceholder": "Nhập ngữ cảnh hành động cho văn bản gốc này...",
     "pin": "Ghim lên đầu",

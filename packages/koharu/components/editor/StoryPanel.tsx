@@ -44,6 +44,7 @@ import {
   type TextLayer,
 } from '@/lib/document'
 import { useFind } from '@/lib/find'
+import { marked } from '@/lib/marks'
 import { movedPin, pinOf, setPin } from '@/lib/pins'
 import { send, showPage, usePageStory, useProject } from '@/lib/queries'
 import { deleteLayers, setSourceText, setText } from '@/lib/scene'
@@ -479,7 +480,7 @@ function StoryText({
                   variant='outline'
                   size='icon-xs'
                   aria-label={t('story.translate', { name: plainText(layer.source) })}
-                  disabled={locked}
+                  disabled={locked || marked(layer, 'ignore_translation')}
                   className={cn(
                     'size-5 rounded-md border-primary/20 bg-primary/15 text-accent-foreground opacity-0 group-hover:opacity-100 group-data-[selected=true]:opacity-100 hover:bg-primary/25 hover:text-accent-foreground focus-visible:opacity-100 dark:border-primary/30 dark:bg-primary/25 dark:hover:bg-primary/35',
                     pinned &&
@@ -515,7 +516,7 @@ function StoryText({
               (['recognize', 'inpaint'] as const).map((stage) => (
                 <DropdownMenuItem
                   key={stage}
-                  disabled={locked}
+                  disabled={locked || (stage === 'inpaint' && marked(layer, 'ignore_inpaint'))}
                   onClick={() => send(commands.runPipeline, { blocks: [layer.id] }, [stage])}
                 >
                   {t(`phase.${stage}`)}
@@ -534,7 +535,15 @@ function StoryText({
       <div className='grid min-w-0 gap-1'>
         {isBlockLayer(layer) ? (
           <>
-            <ContextRow layer={layer.id} context={contextOf(layer)} locked={locked} />
+            <ContextRow
+              layer={layer.id}
+              context={contextOf(layer)}
+              locked={locked}
+              ignored={{
+                ignore_translation: marked(layer, 'ignore_translation'),
+                ignore_inpaint: marked(layer, 'ignore_inpaint'),
+              }}
+            />
             {kind && (
               <span className='px-0.5 text-[8px] font-medium tracking-[0.06em] text-muted-foreground uppercase'>
                 {kind}

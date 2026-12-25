@@ -177,6 +177,7 @@
       "pin_text": "تثبيت النص",
       "unpin_text": "إلغاء تثبيت النص",
       "move_pin": "إعادة ترتيب النصوص المثبتة",
+      "set_mark": "تغيير العلامات",
       "set_context": "تعيين السياق",
       "delete_layers": "حذف الطبقات",
       "delete_pages": "حذف الصفحات",
@@ -676,7 +677,11 @@
     "zoom": "تكبير"
   },
   "story": {
-    "addContext": "السياق",
+    "addMark": "علامة",
+    "ignoreTranslation": "تجاهل الترجمة",
+    "ignoreInpaint": "تجاهل إزالة النص",
+    "noTranslation": "بلا ترجمة",
+    "noInpaint": "بلا إزالة",
     "context": "سياق الحدث",
     "contextPlaceholder": "اكتب سياق الحدث لهذا النص...",
     "pin": "تثبيت في الأعلى",

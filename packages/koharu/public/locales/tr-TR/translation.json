@@ -177,6 +177,7 @@
       "pin_text": "Metni sabitle",
       "unpin_text": "Metnin sabitlemesini kaldır",
       "move_pin": "Sabitlenenleri sırala",
+      "set_mark": "İşaretleri değiştir",
       "set_context": "Bağlamı ayarla",
       "delete_layers": "Katmanları sil",
       "delete_pages": "Sayfaları sil",
@@ -676,7 +677,11 @@
     "zoom": "Yakınlaştırma"
   },
   "story": {
-    "addContext": "Bağlam",
+    "addMark": "İşaret",
+    "ignoreTranslation": "Çeviriyi yoksay",
+    "ignoreInpaint": "İç boyamayı yoksay",
+    "noTranslation": "Çeviri yok",
+    "noInpaint": "İç boyama yok",
     "context": "Eylem bağlamı",
     "contextPlaceholder": "Bu kaynak için eylem bağlamı yazın...",
     "pin": "Üste sabitle",

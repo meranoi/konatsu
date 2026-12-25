@@ -177,6 +177,7 @@
       "pin_text": "Fixar texto",
       "unpin_text": "Desafixar texto",
       "move_pin": "Reordenar textos fixados",
+      "set_mark": "Alterar marcas",
       "set_context": "Definir contexto",
       "delete_layers": "Excluir camadas",
       "delete_pages": "Excluir páginas",
@@ -676,7 +677,11 @@
     "zoom": "Zoom"
   },
   "story": {
-    "addContext": "Contexto",
+    "addMark": "Marcar",
+    "ignoreTranslation": "Ignorar tradução",
+    "ignoreInpaint": "Ignorar retoque",
+    "noTranslation": "Sem tradução",
+    "noInpaint": "Sem retoque",
     "context": "Contexto da ação",
     "contextPlaceholder": "Digite o contexto da ação deste texto...",
     "pin": "Fixar no topo",

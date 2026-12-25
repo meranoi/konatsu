@@ -361,6 +361,15 @@ impl Project {
         blocks.sort_by(|(a, _), (b, _)| pin(*a).total_cmp(&pin(*b)));
     }
 
+    /// Whether `layer` has the Story tab's `mark` ticked, such as
+    /// `ignore_translation`, as `lib/marks.ts` names it.
+    pub fn marked(&self, layer: LayerId, mark: &str) -> bool {
+        self.layer(layer)
+            .ok()
+            .and_then(|layer| layer.attributes.get("story")?.get(mark)?.as_bool())
+            .unwrap_or(false)
+    }
+
     pub(crate) fn tiles(&self, layer: LayerId) -> Option<&TileMap> {
         self.tiles.get(&layer)
     }

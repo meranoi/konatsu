@@ -177,6 +177,7 @@
       "pin_text": "Épingler le texte",
       "unpin_text": "Désépingler le texte",
       "move_pin": "Réorganiser les textes épinglés",
+      "set_mark": "Modifier les marques",
       "set_context": "Définir le contexte",
       "delete_layers": "Supprimer des calques",
       "delete_pages": "Supprimer des pages",
@@ -676,7 +677,11 @@
     "zoom": "Zoom"
   },
   "story": {
-    "addContext": "Contexte",
+    "addMark": "Marquer",
+    "ignoreTranslation": "Ignorer la traduction",
+    "ignoreInpaint": "Ignorer l’effacement",
+    "noTranslation": "Sans traduction",
+    "noInpaint": "Sans effacement",
     "context": "Contexte de l’action",
     "contextPlaceholder": "Saisissez le contexte de l’action de ce texte...",
     "pin": "Épingler en haut",
