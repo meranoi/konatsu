@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus } from 'lucide-react'
+import { Eraser, Languages, Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -52,17 +52,26 @@ export function ContextRow({
   useEffect(() => () => latest.current(), [])
 
   const marks = [
-    { mark: 'ignore_translation', box: 'story.ignoreTranslation', chip: 'story.noTranslation' },
-    { mark: 'ignore_inpaint', box: 'story.ignoreInpaint', chip: 'story.noInpaint' },
+    {
+      mark: 'ignore_translation',
+      box: 'story.ignoreTranslation',
+      chip: 'story.noTranslation',
+      Icon: Languages,
+    },
+    { mark: 'ignore_inpaint', box: 'story.ignoreInpaint', chip: 'story.noInpaint', Icon: Eraser },
   ] as const
   const chips = marks
     .filter(({ mark }) => ignored[mark])
-    .map(({ mark, chip }) => (
+    // The icon struck through, its words kept for the tooltip and screen readers.
+    .map(({ mark, chip, Icon }) => (
       <span
         key={mark}
-        className='shrink-0 rounded-sm bg-muted px-1 text-[9px] leading-4 font-medium text-muted-foreground'
+        role='img'
+        aria-label={t(chip)}
+        title={t(chip)}
+        className='relative flex size-4 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground after:absolute after:h-px after:w-3.5 after:-rotate-45 after:bg-current'
       >
-        {t(chip)}
+        <Icon className='size-3' />
       </span>
     ))
   const summary = (
