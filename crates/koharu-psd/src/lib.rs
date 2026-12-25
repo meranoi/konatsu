@@ -284,7 +284,7 @@ impl Export<'_> {
             Some(cleaned),
             Leaf {
                 name: &name,
-                visible: cleanup.visible,
+                visible: cleanup.visible && !self.project.marked(id, "ignore_inpaint"),
                 opacity: alpha(cleanup.opacity),
                 blend: cleanup.blend,
             },
@@ -333,7 +333,7 @@ impl Export<'_> {
             Some(translation),
             Leaf {
                 name: &name,
-                visible: true,
+                visible: !self.project.marked(id, "ignore_translation"),
                 opacity: 255,
                 blend: Blend::Normal,
             },

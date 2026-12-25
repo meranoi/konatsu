@@ -281,7 +281,8 @@ impl Renderer {
     }
 
     /// Block `id` draws its clean-up through its mask, then its translation;
-    /// its source is never drawn.
+    /// its source is never drawn. The Story tab's marks hide either one
+    /// without removing it.
     fn block(
         &self,
         session: &Session,
@@ -300,14 +301,68 @@ impl Renderer {
             opacity: f32::from(cleanup.opacity),
             blend: cleanup.blend,
             masks: vec![MaskNode::new(mask.visible, mask.content.mode, cover)],
-            ..Node::new(Some(cleanup.id), cleanup.visible, cleaned)
+            ..Node::new(
+                Some(cleanup.id),
+                cleanup.visible && !project.marked(id, "ignore_inpaint"),
+                cleaned,
+            )
         }];
         if let Some(text) = &block.translation {
             let content = self
                 .text(project, id, text)?
                 .map(|content| (content, text.transform));
-            nodes.push(Node::new(None, true, content));
+            let shown = !project.marked(id, "ignore_translation");
+            nodes.push(Node::new(None, shown, content));
         }
         Ok(nodes)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use anyhow::Result;
+    use koharu_scene::{Edit, Meta, Session};
+    use serde_json::json;
+
+    use super::Renderer;
+
+    #[test]
+    fn an_ignored_block_hides_its_clean_up_and_translation() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut session = Session::create(dir.path().join("test.khr"), Meta::default())?;
+        let change = session.apply(Edit {
+            label: "test".to_owned(),
+            ops: serde_json::from_value(json!([
+                {"op": "add_page", "id": "$p", "index": 0, "size": {"width": 64, "height": 64}},
+                {"op": "add_layer", "id": "$b", "page": "$p", "index": 0,
+                    "layer": {"kind": "block", "source": {"content": "a"}}},
+                {"op": "set_text", "layer": "$b", "text": "b"},
+            ]))?,
+        })?;
+        let page = change.pages.added[0];
+        let project = session.project();
+        let (id, block) = project.blocks(page)?[0];
+        let cleanup = block.cleanup.id;
+        let renderer = Renderer::new();
+        let shown = |session: &Session| -> Result<(bool, bool)> {
+            let frame = renderer.render(session, page)?;
+            let cleaned = frame.layer(cleanup).expect("a clean-up");
+            let translation = frame.translation(id).expect("a translation");
+            Ok((cleaned.visible(), translation.visible()))
+        };
+        assert_eq!(shown(&session)?, (true, true));
+
+        for (mark, expected) in [
+            ("ignore_inpaint", (false, true)),
+            ("ignore_translation", (false, false)),
+        ] {
+            session.apply(Edit {
+                label: "mark".to_owned(),
+                ops: serde_json::from_value(json!([{"op": "set_attribute", "layer": id,
+                    "namespace": "story", "key": mark, "value": true}]))?,
+            })?;
+            assert_eq!(shown(&session)?, expected);
+        }
+        Ok(())
     }
 }

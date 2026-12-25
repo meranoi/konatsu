@@ -17,7 +17,10 @@ jobs:
             libayatana-appindicator3-dev librsvg2-dev nasm fonts-noto-cjk
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
-      - name: Test the crates the translation order touches
+      - name: Test the crates my changes touch
         run: |
           cargo test -p koharu-scene
           cargo test -p koharu-pipeline --lib
+          # Only the new test: others there may want a graphics card.
+          cargo test -p koharu-renderer --lib an_ignored_block
+          cargo check -p koharu-psd
