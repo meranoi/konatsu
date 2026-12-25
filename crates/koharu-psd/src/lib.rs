@@ -333,7 +333,7 @@ impl Export<'_> {
             Some(translation),
             Leaf {
                 name: &name,
-                visible: !self.project.marked(id, "ignore_translation"),
+                visible: !self.project.marked(id, "hide_translation"),
                 opacity: 255,
                 blend: Blend::Normal,
             },

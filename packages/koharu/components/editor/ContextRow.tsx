@@ -1,6 +1,6 @@
 'use client'
 
-import { Eraser, Languages, Plus } from 'lucide-react'
+import { Eraser, EyeOff, Languages, Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -16,6 +16,7 @@ import {
   PopoverTrigger,
 } from '@koharu/ui/components/popover'
 import { Textarea } from '@koharu/ui/components/textarea'
+import { cn } from '@koharu/ui/lib/utils'
 
 /** The row above a text's source: what it ignores and its action context, which open to be edited,
  * or a button that shows on hover when there's neither. Closing the pop-up saves the context and
@@ -52,24 +53,35 @@ export function ContextRow({
   useEffect(() => () => latest.current(), [])
 
   const marks = [
+    { mark: 'ignore_inpaint', box: 'story.ignoreInpaint', chip: 'story.noInpaint', Icon: Eraser },
     {
       mark: 'ignore_translation',
       box: 'story.ignoreTranslation',
       chip: 'story.noTranslation',
       Icon: Languages,
     },
-    { mark: 'ignore_inpaint', box: 'story.ignoreInpaint', chip: 'story.noInpaint', Icon: Eraser },
+    {
+      mark: 'hide_translation',
+      box: 'story.hideTranslation',
+      chip: 'story.translationHidden',
+      Icon: EyeOff,
+    },
   ] as const
   const chips = marks
     .filter(({ mark }) => ignored[mark])
-    // The icon struck through, its words kept for the tooltip and screen readers.
+    // The icon struck through, its words kept for the tooltip and screen readers. The eye's own
+    // drawing has the stroke already.
     .map(({ mark, chip, Icon }) => (
       <span
         key={mark}
         role='img'
         aria-label={t(chip)}
         title={t(chip)}
-        className='relative flex size-4 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground after:absolute after:h-px after:w-3.5 after:-rotate-45 after:bg-current'
+        className={cn(
+          'relative flex size-4 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground',
+          Icon !== EyeOff &&
+            'after:absolute after:h-px after:w-3.5 after:-rotate-45 after:bg-current',
+        )}
       >
         <Icon className='size-3' />
       </span>

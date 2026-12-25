@@ -311,7 +311,7 @@ impl Renderer {
             let content = self
                 .text(project, id, text)?
                 .map(|content| (content, text.transform));
-            let shown = !project.marked(id, "ignore_translation");
+            let shown = !project.marked(id, "hide_translation");
             nodes.push(Node::new(None, shown, content));
         }
         Ok(nodes)
@@ -327,7 +327,7 @@ mod tests {
     use super::Renderer;
 
     #[test]
-    fn an_ignored_block_hides_its_clean_up_and_translation() -> Result<()> {
+    fn an_ignored_block_hides_what_its_marks_say() -> Result<()> {
         let dir = tempfile::tempdir()?;
         let mut session = Session::create(dir.path().join("test.khr"), Meta::default())?;
         let change = session.apply(Edit {
@@ -354,7 +354,9 @@ mod tests {
 
         for (mark, expected) in [
             ("ignore_inpaint", (false, true)),
-            ("ignore_translation", (false, false)),
+            // Not translating it again leaves what it has on the page.
+            ("ignore_translation", (false, true)),
+            ("hide_translation", (false, false)),
         ] {
             session.apply(Edit {
                 label: "mark".to_owned(),

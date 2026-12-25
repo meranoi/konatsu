@@ -2,7 +2,7 @@
  * these names. */
 import { commands, type LayerId } from '@koharu/ipc/protocol'
 
-export type Mark = 'ignore_translation' | 'ignore_inpaint'
+export type Mark = 'ignore_inpaint' | 'ignore_translation' | 'hide_translation'
 
 export function marked(
   layer: { attributes?: Record<string, Record<string, unknown>> },

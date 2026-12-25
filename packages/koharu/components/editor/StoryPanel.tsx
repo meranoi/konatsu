@@ -541,6 +541,7 @@ function StoryText({
               locked={locked}
               ignored={{
                 ignore_translation: marked(layer, 'ignore_translation'),
+                hide_translation: marked(layer, 'hide_translation'),
                 ignore_inpaint: marked(layer, 'ignore_inpaint'),
               }}
             />
