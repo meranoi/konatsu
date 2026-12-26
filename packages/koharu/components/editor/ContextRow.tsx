@@ -1,15 +1,22 @@
 'use client'
 
 import { Eraser, EyeOff, Languages, Plus } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { StoryTagEditor, type StoryTagKind } from '@/components/editor/StoryTagEditor'
 import { setContext } from '@/lib/context'
 import { setMark, type Mark } from '@/lib/marks'
 import { send } from '@/lib/queries'
-import { setSpeakers, setType } from '@/lib/tags'
+import { saveSpeakers, saveTypes, setSpeakers, setType } from '@/lib/tags'
 import type { LayerId, Rgba, StoryTag, StoryTagId } from '@koharu/ipc/protocol'
 import { Checkbox } from '@koharu/ui/components/checkbox'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@koharu/ui/components/dropdown-menu'
 import {
   Popover,
   PopoverContent,
@@ -41,10 +48,12 @@ function Tag({
   tag,
   selected,
   onToggle,
+  onContextMenu,
 }: {
   tag: StoryTag
   selected?: boolean
   onToggle?: () => void
+  onContextMenu?: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
   const style = {
     backgroundColor: cssColor(tag.background),
@@ -72,9 +81,65 @@ function Tag({
         selected ? 'opacity-100' : 'opacity-50 hover:opacity-75',
       )}
       onClick={onToggle}
+      onContextMenu={onContextMenu}
     >
       <span className='min-w-0 break-words'>{tag.name}</span>
     </button>
+  )
+}
+
+function AddTag({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type='button'
+      aria-label={label}
+      title={label}
+      className='inline-flex size-5 cursor-pointer items-center justify-center rounded-sm border border-dashed border-border text-muted-foreground hover:bg-muted hover:text-foreground'
+      onClick={onClick}
+    >
+      <Plus className='size-3' />
+    </button>
+  )
+}
+
+/** The menu a right-click on a tag opens, at the pointer. */
+function TagMenu({
+  x,
+  y,
+  onEdit,
+  onDelete,
+  onClose,
+}: {
+  x: number
+  y: number
+  onEdit: () => void
+  onDelete: () => void
+  onClose: () => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <DropdownMenu
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+    >
+      <DropdownMenuTrigger
+        render={
+          <span
+            aria-hidden='true'
+            className='pointer-events-none fixed h-px w-px'
+            style={{ left: x, top: y }}
+          />
+        }
+      />
+      <DropdownMenuContent align='start' className='w-auto min-w-20'>
+        <DropdownMenuItem onClick={onEdit}>{t('story.editTag')}</DropdownMenuItem>
+        <DropdownMenuItem variant='destructive' onClick={onDelete}>
+          {t('navigator.delete')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -102,8 +167,21 @@ export function ContextRow({
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<{
+    kind: StoryTagKind
+    tag?: StoryTag
+    anchor: DOMRect | null
+  } | null>(null)
+  const [menu, setMenu] = useState<{
+    kind: StoryTagKind
+    tag: StoryTag
+    x: number
+    y: number
+  } | null>(null)
   // The list the row scrolls in, which the pop-up stays inside.
   const [list, setList] = useState<Element | null>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
+  const anchorRef = useRef<DOMRect | null>(null)
   const findList = useCallback((node: HTMLElement | null) => {
     if (node) setList(node.closest('[data-slot=scroll-area-viewport]'))
   }, [])
@@ -119,6 +197,39 @@ export function ContextRow({
   const latest = useRef(save)
   latest.current = save
   useEffect(() => () => latest.current(), [])
+
+  const anchor = () => popupRef.current?.getBoundingClientRect() ?? anchorRef.current
+  const openEditor = (kind: StoryTagKind, tag?: StoryTag) => {
+    const box = anchor()
+    if (box) anchorRef.current = box
+    setEditing({ kind, tag, anchor: box })
+  }
+  const openMenu = (event: MouseEvent<HTMLButtonElement>, kind: StoryTagKind, tag: StoryTag) => {
+    event.preventDefault()
+    const box = anchor()
+    if (box) anchorRef.current = box
+    setMenu({ kind, tag, x: event.clientX, y: event.clientY })
+  }
+  const removeTag = (kind: StoryTagKind, id: StoryTagId) => {
+    if (kind === 'type') send(saveTypes, types.filter((tag) => tag.id !== id))
+    else send(saveSpeakers, speakers.filter((tag) => tag.id !== id))
+  }
+  const saveTag = (tag: StoryTag) => {
+    if (!editing) return
+    const tags = editing.kind === 'type' ? types : speakers
+    const exists = tags.some((entry) => entry.id === tag.id)
+    const next = exists
+      ? tags.map((entry) => (entry.id === tag.id ? tag : entry))
+      : [...tags, tag]
+    if (editing.kind === 'type') send(saveTypes, next)
+    else send(saveSpeakers, next)
+    setEditing(null)
+  }
+  const deleteEdited = () => {
+    if (!editing?.tag) return
+    removeTag(editing.kind, editing.tag.id)
+    setEditing(null)
+  }
 
   const marks = [
     { mark: 'ignore_inpaint', box: 'story.ignoreInpaint', chip: 'story.noInpaint', Icon: Eraser },
@@ -189,110 +300,154 @@ export function ContextRow({
       </div>
     )
   }
+  const renderMenu = () => {
+    if (!menu) return null
+    const { kind, tag, x, y } = menu
+    return (
+      <TagMenu
+        x={x}
+        y={y}
+        onEdit={() => {
+          setMenu(null)
+          openEditor(kind, tag)
+        }}
+        onDelete={() => {
+          setMenu(null)
+          removeTag(kind, tag.id)
+        }}
+        onClose={() => setMenu(null)}
+      />
+    )
+  }
+
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next, details) => {
-        if (!next) {
-          if (details.reason === 'escape-key') draft.current = null
-          else save()
-        }
-        setOpen(next)
-      }}
-    >
-      <PopoverTrigger
-        ref={findList}
-        render={
-          <button
-            type='button'
-            className={
-              filled
-                ? 'flex min-h-5 w-full min-w-0 cursor-pointer flex-col gap-0.5 rounded-sm px-0.5 text-left text-[11px] leading-5 text-muted-foreground hover:bg-muted'
-                : 'flex h-5 w-fit cursor-pointer items-center gap-0.5 rounded-sm px-0.5 text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-muted focus-visible:opacity-100 data-popup-open:opacity-100'
-            }
-          />
-        }
+    <>
+      <Popover
+        open={open}
+        onOpenChange={(next, details) => {
+          if (!next && editing) return
+          if (!next) {
+            if (details.reason === 'escape-key') draft.current = null
+            else save()
+          }
+          setOpen(next)
+        }}
       >
-        {filled ? (
-          summary
-        ) : (
-          <>
-            <Plus className='size-3' />
-            {t('story.addMark')}
-          </>
-        )}
-      </PopoverTrigger>
-      {/* Hidden while its line is scrolled out of the list, and back when it returns. */}
-      <PopoverContent
-        align='start'
-        side='top'
-        collisionBoundary={list ?? undefined}
-        positionerClassName='data-anchor-hidden:invisible'
-        className='w-72 max-w-(--available-width)'
-      >
-        <div className='grid gap-1'>
-          <p className='text-[10.5px] font-medium'>{t('story.type')}</p>
-          <div className='flex flex-wrap gap-1'>
-            {types.map((tag) => (
-              <Tag
-                key={tag.id}
-                tag={tag}
-                selected={typeTag?.id === tag.id}
-                onToggle={() => send(setType, layer, typeTag?.id === tag.id ? null : tag.id)}
-              />
-            ))}
-          </div>
-        </div>
-        <div className='grid gap-1'>
-          <p className='text-[10.5px] font-medium'>{t('story.speaker')}</p>
-          <div className='flex flex-wrap gap-1'>
-            {speakers.map((tag) => {
-              const selected = speakerIds.includes(tag.id)
-              return (
-                <Tag
-                  key={tag.id}
-                  tag={tag}
-                  selected={selected}
-                  onToggle={() =>
-                    send(
-                      setSpeakers,
-                      layer,
-                      selected
-                        ? speakerIds.filter((id) => id !== tag.id)
-                        : [...speakerIds, tag.id],
-                    )
-                  }
-                />
-              )
-            })}
-          </div>
-        </div>
-        {marks.map(({ mark, box }) => (
-          <label key={mark} className='flex cursor-pointer items-center gap-1.5 text-xs'>
-            <Checkbox
-              checked={ignored[mark]}
-              onCheckedChange={(on) => send(setMark, layer, mark, on === true)}
+        <PopoverTrigger
+          ref={findList}
+          render={
+            <button
+              type='button'
+              className={
+                filled
+                  ? 'flex min-h-5 w-full min-w-0 cursor-pointer flex-col gap-0.5 rounded-sm px-0.5 text-left text-[11px] leading-5 text-muted-foreground hover:bg-muted'
+                  : 'flex h-5 w-fit cursor-pointer items-center gap-0.5 rounded-sm px-0.5 text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-muted focus-visible:opacity-100 data-popup-open:opacity-100'
+              }
             />
-            {t(box)}
-          </label>
-        ))}
-        <div className='grid gap-1'>
-          <PopoverTitle className='text-[10.5px]'>{t('story.context')}</PopoverTitle>
-          <Textarea
-            aria-label={t('story.context')}
-            rows={3}
-            placeholder={t('story.contextPlaceholder')}
-            defaultValue={context}
-            onChange={(event) => {
-              draft.current = event.target.value
-            }}
-            // Escape that only ends an input method's composition leaves the pop-up open.
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && event.nativeEvent.isComposing) event.stopPropagation()
-            }}
-          />
-        </div>
-      </PopoverContent>
-    </Popover>
+          }
+        >
+          {filled ? (
+            summary
+          ) : (
+            <>
+              <Plus className='size-3' />
+              {t('story.addMark')}
+            </>
+          )}
+        </PopoverTrigger>
+        {/* Hidden while its line is scrolled out of the list, and back when it returns. */}
+        <PopoverContent
+          align='start'
+          side='top'
+          collisionBoundary={list ?? undefined}
+          positionerClassName='data-anchor-hidden:invisible'
+          className='w-72 max-w-(--available-width)'
+        >
+          <div ref={popupRef} className='grid gap-2.5'>
+            <div className='grid gap-1'>
+              <p className='text-[10.5px] font-medium'>{t('story.type')}</p>
+              <div className='flex flex-wrap gap-1'>
+                {types.map((tag) => (
+                  <Tag
+                    key={tag.id}
+                    tag={tag}
+                    selected={typeTag?.id === tag.id}
+                    onToggle={() => send(setType, layer, typeTag?.id === tag.id ? null : tag.id)}
+                    onContextMenu={(event) => openMenu(event, 'type', tag)}
+                  />
+                ))}
+                <AddTag label={t('story.addType')} onClick={() => openEditor('type')} />
+              </div>
+            </div>
+            <div className='grid gap-1'>
+              <p className='text-[10.5px] font-medium'>{t('story.speaker')}</p>
+              <div className='flex flex-wrap gap-1'>
+                {speakers.map((tag) => {
+                  const selected = speakerIds.includes(tag.id)
+                  return (
+                    <Tag
+                      key={tag.id}
+                      tag={tag}
+                      selected={selected}
+                      onToggle={() =>
+                        send(
+                          setSpeakers,
+                          layer,
+                          selected
+                            ? speakerIds.filter((id) => id !== tag.id)
+                            : [...speakerIds, tag.id],
+                        )
+                      }
+                      onContextMenu={(event) => openMenu(event, 'speaker', tag)}
+                    />
+                  )
+                })}
+                <AddTag label={t('story.addSpeaker')} onClick={() => openEditor('speaker')} />
+              </div>
+            </div>
+            {marks.map(({ mark, box }) => (
+              <label key={mark} className='flex cursor-pointer items-center gap-1.5 text-xs'>
+                <Checkbox
+                  checked={ignored[mark]}
+                  onCheckedChange={(on) => send(setMark, layer, mark, on === true)}
+                />
+                {t(box)}
+              </label>
+            ))}
+            <div className='grid gap-1'>
+              <PopoverTitle className='text-[10.5px]'>{t('story.context')}</PopoverTitle>
+              <Textarea
+                aria-label={t('story.context')}
+                rows={3}
+                placeholder={t('story.contextPlaceholder')}
+                defaultValue={context}
+                onChange={(event) => {
+                  draft.current = event.target.value
+                }}
+                // Escape that only ends an input method's composition leaves the pop-up open.
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && event.nativeEvent.isComposing)
+                    event.stopPropagation()
+                }}
+              />
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
+      {renderMenu()}
+      {editing && (
+        <StoryTagEditor
+          key={editing.tag ? editing.tag.id : editing.kind + '-new'}
+          kind={editing.kind}
+          tag={editing.tag}
+          anchor={editing.anchor}
+          onOpenChange={(next) => {
+            if (!next) setEditing(null)
+          }}
+          onSave={saveTag}
+          onDelete={editing.tag ? deleteEdited : undefined}
+        />
+      )}
+    </>
   )
 }
