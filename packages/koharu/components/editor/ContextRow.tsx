@@ -2,6 +2,7 @@
 
 import { Eraser, EyeOff, Languages, Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { StoryTagEditor, type StoryTagKind } from '@/components/editor/StoryTagEditor'
@@ -11,12 +12,6 @@ import { send } from '@/lib/queries'
 import { saveSpeakers, saveTypes, setSpeakers, setType } from '@/lib/tags'
 import type { LayerId, Rgba, StoryTag, StoryTagId } from '@koharu/ipc/protocol'
 import { Checkbox } from '@koharu/ui/components/checkbox'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@koharu/ui/components/dropdown-menu'
 import {
   Popover,
   PopoverContent,
@@ -117,29 +112,49 @@ function TagMenu({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  return (
-    <DropdownMenu
-      open
-      onOpenChange={(next) => {
-        if (!next) onClose()
-      }}
-    >
-      <DropdownMenuTrigger
-        render={
-          <span
-            aria-hidden='true'
-            className='pointer-events-none fixed h-px w-px'
-            style={{ left: x, top: y }}
-          />
-        }
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', close)
+    return () => document.removeEventListener('keydown', close)
+  }, [onClose])
+  const left = Math.max(4, Math.min(x, window.innerWidth - 96))
+  const top = Math.max(4, Math.min(y, window.innerHeight - 72))
+  const item =
+    'flex min-h-7 w-full cursor-default items-center rounded-md px-2 py-0.5 text-left text-[11px] outline-hidden select-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground'
+  return createPortal(
+    <>
+      <div
+        className='fixed inset-0 z-50'
+        onPointerDown={onClose}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          onClose()
+        }}
       />
-      <DropdownMenuContent align='start' className='w-auto min-w-20'>
-        <DropdownMenuItem onClick={onEdit}>{t('story.editTag')}</DropdownMenuItem>
-        <DropdownMenuItem variant='destructive' onClick={onDelete}>
+      <div
+        role='menu'
+        className='fixed z-50 min-w-20 rounded-xl border border-border/50 bg-popover p-1 text-popover-foreground shadow-sm'
+        style={{ left, top }}
+      >
+        <button type='button' role='menuitem' className={item} onClick={onEdit}>
+          {t('story.editTag')}
+        </button>
+        <button
+          type='button'
+          role='menuitem'
+          className={cn(
+            item,
+            'text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive',
+          )}
+          onClick={onDelete}
+        >
           {t('navigator.delete')}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </button>
+      </div>
+    </>,
+    document.body,
   )
 }
 
@@ -293,7 +308,7 @@ export function ContextRow({
   if (locked) {
     return (
       <div
-        className='flex min-h-5 min-w-0 flex-col gap-0.5 px-0.5 text-[11px] leading-5 text-muted-foreground'
+        className='flex min-h-5 min-w-0 flex-col gap-0.5 p-0.5 text-[11px] leading-5 text-muted-foreground'
         title={context || undefined}
       >
         {summary}
@@ -340,8 +355,8 @@ export function ContextRow({
               type='button'
               className={
                 filled
-                  ? 'flex min-h-5 w-full min-w-0 cursor-pointer flex-col gap-0.5 rounded-sm px-0.5 text-left text-[11px] leading-5 text-muted-foreground hover:bg-muted'
-                  : 'flex h-5 w-fit cursor-pointer items-center gap-0.5 rounded-sm px-0.5 text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-muted focus-visible:opacity-100 data-popup-open:opacity-100'
+                  ? 'flex min-h-5 w-full min-w-0 cursor-pointer flex-col gap-0.5 rounded-sm p-0.5 text-left text-[11px] leading-5 text-muted-foreground transition-colors hover:bg-muted/60 data-popup-open:bg-muted/60'
+                  : 'flex h-5 w-fit cursor-pointer items-center gap-0.5 rounded-sm p-0.5 text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-muted/60 focus-visible:opacity-100 data-popup-open:opacity-100'
               }
             />
           }
