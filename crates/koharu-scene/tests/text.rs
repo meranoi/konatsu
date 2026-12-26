@@ -303,6 +303,15 @@ fn a_blocks_translation_comes_and_goes_with_its_own_ops() {
     assert!(matches!(error, Error::Locked { .. }), "{error}");
     let error = apply(&mut session, vec![set(json!(1))]).expect_err("locked");
     assert!(matches!(error, Error::Locked { .. }), "{error}");
+    let context = json!({"op": "set_attribute", "layer": block, "namespace": "story", "key": "context", "value": "a"});
+    let error = apply(&mut session, vec![context]).expect_err("locked");
+    assert!(matches!(error, Error::Locked { .. }), "{error}");
+    // The Story tab's pin orders its list, independent of the lock.
+    let pin = |value: serde_json::Value| json!({"op": "set_attribute", "layer": block, "namespace": "story", "key": "pin", "value": value});
+    apply(&mut session, vec![pin(json!(1))]).expect("a pin");
+    assert_eq!(layer(&session, block).attributes["story"]["pin"], json!(1));
+    apply(&mut session, vec![pin(serde_json::Value::Null)]).expect("no pin");
+    assert!(!layer(&session, block).attributes.contains_key("story"));
     // Its mask can still be hidden.
     let hide = json!({"op": "update_layer", "layer": block, "patch": {"mask": {"visible": false}}});
     apply(&mut session, vec![hide]).expect("a hide");

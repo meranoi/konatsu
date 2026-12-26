@@ -310,7 +310,7 @@ function StoryPage({
           >
             <div className='grid gap-1 border-b border-emerald-500/40 pb-1'>
               {pinned.map((text) => (
-                <PinnedText key={text.layer.id} id={text.layer.id} locked={text.locked}>
+                <PinnedText key={text.layer.id} id={text.layer.id}>
                   {(handle) => renderText(text, handle)}
                 </PinnedText>
               ))}
@@ -329,16 +329,14 @@ function StoryPage({
 /** A pinned text, dragged by the handle it gives `children` to move it in the queue. */
 function PinnedText({
   id,
-  locked,
   children,
 }: {
   id: LayerId
-  locked: boolean
   children: (handle: ReactNode) => ReactNode
 }) {
   const { t } = useTranslation()
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition } =
-    useSortable({ id, disabled: locked })
+    useSortable({ id })
   const handle: ComponentProps<'button'> = { ...attributes, ...listeners }
   return (
     <div
@@ -353,8 +351,7 @@ function PinnedText({
           {...handle}
           aria-label={t('story.movePin')}
           title={t('story.movePin')}
-          disabled={locked}
-          className='flex size-5 cursor-grab touch-none items-center justify-center text-muted-foreground disabled:opacity-40'
+          className='flex size-5 cursor-grab touch-none items-center justify-center text-muted-foreground'
         >
           <GripVertical className='size-3' />
         </button>,
@@ -480,7 +477,6 @@ function StoryText({
           size='icon-xs'
           aria-label={pinned ? t('story.unpin') : t('story.pin')}
           title={pinned ? t('story.unpin') : t('story.pin')}
-          disabled={locked}
           className='size-5 rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 group-data-[pinned=true]:text-emerald-600 group-data-[pinned=true]:opacity-100 group-data-[selected=true]:opacity-100 focus-visible:opacity-100'
           onClick={onPin}
         >

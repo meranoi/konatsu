@@ -52,7 +52,10 @@ impl Run<'_, '_> {
     ) -> Result<()> {
         let place = self.place(layer)?;
         let mut layer = self.get(&place).own();
-        self.unlocked(op, layer.id)?;
+        // The Story tab's pin orders its pinned list, independent of a layer's lock.
+        if namespace != "story" || key != "pin" {
+            self.unlocked(op, layer.id)?;
+        }
         match value {
             Some(value) => {
                 layer

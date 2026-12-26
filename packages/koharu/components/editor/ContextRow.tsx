@@ -160,7 +160,12 @@ export function ContextRow({
   const summary = (
     <>
       {hasTop && (
-        <span className='flex min-w-0 items-center gap-1 overflow-hidden'>
+        <span
+          className={cn(
+            'flex min-w-0 items-center gap-1 overflow-hidden',
+            locked && 'opacity-50 grayscale',
+          )}
+        >
           {typeTag && <Tag tag={typeTag} />}
           {selectedSpeakers.map((tag) => (
             <Tag key={tag.id} tag={tag} />
@@ -225,29 +230,6 @@ export function ContextRow({
         positionerClassName='data-anchor-hidden:invisible'
         className='w-72 max-w-(--available-width)'
       >
-        <PopoverTitle className='text-[10.5px]'>{t('story.context')}</PopoverTitle>
-        <Textarea
-          aria-label={t('story.context')}
-          rows={3}
-          placeholder={t('story.contextPlaceholder')}
-          defaultValue={context}
-          onChange={(event) => {
-            draft.current = event.target.value
-          }}
-          // Escape that only ends an input method's composition leaves the pop-up open.
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && event.nativeEvent.isComposing) event.stopPropagation()
-          }}
-        />
-        {marks.map(({ mark, box }) => (
-          <label key={mark} className='flex cursor-pointer items-center gap-1.5 text-xs'>
-            <Checkbox
-              checked={ignored[mark]}
-              onCheckedChange={(on) => send(setMark, layer, mark, on === true)}
-            />
-            {t(box)}
-          </label>
-        ))}
         <div className='grid gap-1'>
           <p className='text-[10.5px] font-medium'>{t('story.type')}</p>
           <div className='flex flex-wrap gap-1'>
@@ -284,6 +266,31 @@ export function ContextRow({
               )
             })}
           </div>
+        </div>
+        {marks.map(({ mark, box }) => (
+          <label key={mark} className='flex cursor-pointer items-center gap-1.5 text-xs'>
+            <Checkbox
+              checked={ignored[mark]}
+              onCheckedChange={(on) => send(setMark, layer, mark, on === true)}
+            />
+            {t(box)}
+          </label>
+        ))}
+        <div className='grid gap-1'>
+          <PopoverTitle className='text-[10.5px]'>{t('story.context')}</PopoverTitle>
+          <Textarea
+            aria-label={t('story.context')}
+            rows={3}
+            placeholder={t('story.contextPlaceholder')}
+            defaultValue={context}
+            onChange={(event) => {
+              draft.current = event.target.value
+            }}
+            // Escape that only ends an input method's composition leaves the pop-up open.
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && event.nativeEvent.isComposing) event.stopPropagation()
+            }}
+          />
         </div>
       </PopoverContent>
     </Popover>
