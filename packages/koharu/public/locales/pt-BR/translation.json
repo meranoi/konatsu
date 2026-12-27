@@ -19,9 +19,6 @@
     "stop": "Parar",
     "timeLeft": "cerca de {{time}} restantes",
     "title": "Atividade",
-    "translationFallback": "Tradução de reserva",
-    "translationFallbackDescription": "{{page}}: a tradução integrada ao contexto falhou; o prompt herdado foi usado em vez disso.",
-    "translationFallbackUnknown": "A tradução integrada ao contexto falhou; o prompt herdado foi usado em vez disso.",
     "waitingForConnection": "Aguardando a conexão…"
   },
   "agent": {

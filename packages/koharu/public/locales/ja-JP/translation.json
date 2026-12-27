@@ -19,9 +19,6 @@
     "stop": "停止",
     "timeLeft": "残り約 {{time}}",
     "title": "アクティビティ",
-    "translationFallback": "翻訳のフォールバック",
-    "translationFallbackDescription": "{{page}}: コンテキスト統合翻訳に失敗したため、代わりに旧来のプロンプトを使用しました。",
-    "translationFallbackUnknown": "コンテキスト統合翻訳に失敗したため、代わりに旧来のプロンプトを使用しました。",
     "waitingForConnection": "接続を待っています…"
   },
   "agent": {

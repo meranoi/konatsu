@@ -19,9 +19,6 @@
     "stop": "停止",
     "timeLeft": "剩余约 {{time}}",
     "title": "活动",
-    "translationFallback": "翻译备用方案",
-    "translationFallbackDescription": "{{page}}：上下文集成翻译失败，已改用旧版提示词。",
-    "translationFallbackUnknown": "上下文集成翻译失败，已改用旧版提示词。",
     "waitingForConnection": "正在等待连接…"
   },
   "agent": {

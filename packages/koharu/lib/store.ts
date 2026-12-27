@@ -299,8 +299,6 @@ function fold(job: Job | undefined, event: PipelineEvent): Job {
       return { ...current, completed: current.completed + 1 }
     case 'failed':
       return { ...failed(current, event), completed: current.completed + 1 }
-    case 'warning':
-      return current
     case 'ended': {
       const { outcome } = event
       const ended = outcome.kind === 'failed' ? failed(current, outcome) : current

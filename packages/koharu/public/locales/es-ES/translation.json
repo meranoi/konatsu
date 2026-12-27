@@ -19,9 +19,6 @@
     "stop": "Detener",
     "timeLeft": "quedan unos {{time}}",
     "title": "Actividad",
-    "translationFallback": "Traducción de respaldo",
-    "translationFallbackDescription": "{{page}}: la traducción integrada con contexto falló; se usó el prompt heredado en su lugar.",
-    "translationFallbackUnknown": "La traducción integrada con contexto falló; se usó el prompt heredado en su lugar.",
     "waitingForConnection": "Esperando la conexión…"
   },
   "agent": {

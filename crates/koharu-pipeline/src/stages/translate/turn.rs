@@ -61,45 +61,6 @@ impl<'a> Turn<'a> {
     }
 
     /// The page's translations, asked after as many exchanges of `history` as
-    /// `conversation` finds room for. When this turn fails for the page alone
-    /// and a `fallback` turn is given, asks the fallback once and returns the
-    /// original error if it fails too. The second value says whether the
-    /// fallback was used.
-    pub(super) async fn take_with_fallback(
-        self,
-        fallback: Option<Turn<'a>>,
-        conversation: &mut Conversation,
-        history: &[Exchange],
-        model: &DynModel<Completion>,
-    ) -> Result<(Vec<String>, bool)> {
-        match self.take(conversation, history, model).await {
-            Ok(translations) => Ok((translations, false)),
-            Err(error) => {
-                let Some(fallback) = fallback else {
-                    return Err(error);
-                };
-                if error.downcast_ref::<Failed>().is_none() {
-                    return Err(error);
-                }
-                tracing::warn!(
-                    reason = %error,
-                    "context-integrated translation failed; trying the legacy prompt"
-                );
-                match fallback.take(conversation, history, model).await {
-                    Ok(translations) => Ok((translations, true)),
-                    Err(fallback_error) => {
-                        tracing::warn!(
-                            reason = %fallback_error,
-                            "legacy translation fallback failed too"
-                        );
-                        Err(error)
-                    }
-                }
-            }
-        }
-    }
-
-    /// The page's translations, asked after as many exchanges of `history` as
     /// `conversation` finds room for.
     pub(super) async fn take(
         self,
@@ -503,77 +464,6 @@ mod tests {
         .take(&mut Conversation::default(), &[], &mock.erase())
         .await?;
         assert_eq!(answer, ["Your umbrella?", "I found it."]);
-        Ok(())
-    }
-
-    #[tokio::test]
-    async fn a_failed_page_uses_the_legacy_fallback() -> Result<()> {
-        let mock = MockCompletionModel::from_turns([
-            MockTurn::text(r#"{"01": ""}"#),
-            MockTurn::text(r#"{"01": ""}"#),
-            MockTurn::text(r#"{"01": "ok"}"#),
-        ]);
-        let texts = ["ぎゃああ".to_owned()];
-        let context = "Context notes (do not translate; use only as guidance):\n- 01: {\"type\":\"Dialogue\"}";
-        let primary = Turn::new(
-            "Context prompt.".to_owned(),
-            "en".to_owned(),
-            &texts,
-            Some(context),
-            None,
-            None,
-        );
-        let fallback = Turn::new(
-            "Legacy prompt.".to_owned(),
-            "en".to_owned(),
-            &texts,
-            None,
-            None,
-            None,
-        );
-        let (answer, used_fallback) = primary
-            .take_with_fallback(
-                Some(fallback),
-                &mut Conversation::default(),
-                &[],
-                &mock.erase(),
-            )
-            .await?;
-        assert!(used_fallback);
-        assert_eq!(answer, ["ok"]);
-        let requests = mock.requests();
-        assert_eq!(requests.len(), 3);
-        let first = format!("{:?}", requests[0]);
-        let last = format!("{:?}", requests[2]);
-        assert!(first.contains("Context prompt."));
-        assert!(first.contains("Context notes"));
-        assert!(last.contains("Legacy prompt."));
-        assert!(!last.contains("Context notes"));
-        assert!(!last.contains("Texts to translate"));
-        assert!(last.contains("ぎゃああ"));
-        Ok(())
-    }
-
-    #[tokio::test]
-    async fn a_legacy_mode_failure_does_not_fall_back() -> Result<()> {
-        let mock = MockCompletionModel::from_turns([
-            MockTurn::text(r#"{"01": "Aaaaaa"#).with_finish_reason(FinishReason::Length)
-        ]);
-        let texts = ["ぎゃああ".to_owned()];
-        let turn = Turn::new(
-            "Legacy prompt.".to_owned(),
-            "en".to_owned(),
-            &texts,
-            None,
-            None,
-            None,
-        );
-        let error = turn
-            .take_with_fallback(None, &mut Conversation::default(), &[], &mock.erase())
-            .await
-            .expect_err("the page fails without a fallback");
-        assert!(error.downcast_ref::<Failed>().is_some());
-        assert_eq!(mock.requests().len(), 1);
         Ok(())
     }
 

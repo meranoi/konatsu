@@ -19,9 +19,6 @@
     "stop": "Arrêter",
     "timeLeft": "environ {{time}} restantes",
     "title": "Activité",
-    "translationFallback": "Traduction de secours",
-    "translationFallbackDescription": "{{page}} : la traduction intégrée au contexte a échoué ; l’invite héritée a été utilisée à la place.",
-    "translationFallbackUnknown": "La traduction intégrée au contexte a échoué ; l’invite héritée a été utilisée à la place.",
     "waitingForConnection": "En attente de la connexion…"
   },
   "agent": {

@@ -19,9 +19,6 @@
     "stop": "Durdur",
     "timeLeft": "yaklaşık {{time}} kaldı",
     "title": "Etkinlik",
-    "translationFallback": "Çeviri yedeği",
-    "translationFallbackDescription": "{{page}}: bağlam entegreli çeviri başarısız oldu; bunun yerine orijinal istem kullanıldı.",
-    "translationFallbackUnknown": "Bağlam entegreli çeviri başarısız oldu; bunun yerine orijinal istem kullanıldı.",
     "waitingForConnection": "Bağlantı bekleniyor…"
   },
   "agent": {

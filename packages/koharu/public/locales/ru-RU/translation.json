@@ -19,9 +19,6 @@
     "stop": "Остановить",
     "timeLeft": "осталось около {{time}}",
     "title": "Активность",
-    "translationFallback": "Резервный перевод",
-    "translationFallbackDescription": "{{page}}: перевод с учётом контекста не удался; вместо него использован исходный промпт.",
-    "translationFallbackUnknown": "Перевод с учётом контекста не удался; вместо него использован исходный промпт.",
     "waitingForConnection": "Ожидание соединения…"
   },
   "agent": {

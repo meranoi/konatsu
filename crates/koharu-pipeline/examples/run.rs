@@ -160,9 +160,6 @@ async fn main() -> Result<()> {
             Event::Failed { page, reason, .. } => {
                 println!("{elapsed:7.1}s page {} {reason}", number(page))
             }
-            Event::Warning { page, reason, .. } => {
-                println!("{elapsed:7.1}s page {} warning: {reason}", number(page))
-            }
             Event::Ended {
                 run: ended,
                 outcome,

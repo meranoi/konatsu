@@ -1,6 +1,6 @@
 'use client'
 
-import { commands, events, type Change, type Loading, type PageId, type PipelineEvent } from '@koharu/ipc/protocol'
+import { commands, events, type Change, type Loading, type PageId } from '@koharu/ipc/protocol'
 import { toast } from '@koharu/ui/components/toast'
 
 import { useConversation } from './agent'
@@ -60,7 +60,7 @@ export function hear(active: () => boolean): Promise<void> {
     listen(events.notice, (notice) =>
       toast.add({ type: 'info', title: i18n.t(`canvas.notice.${notice}`, { alt: altLabel }) }),
     ),
-    listen(events.pipeline, receivePipelineEvent),
+    listen(events.pipeline, receivePipeline),
     listen(events.download, receiveDownload),
     listen(events.chapter, receiveChapter),
   ])
@@ -74,24 +74,6 @@ export function hear(active: () => boolean): Promise<void> {
 function receiveChapter(loading: Loading): void {
   useKoharuStore.setState({ loading })
   if (loading.error) showError(i18n.t('reader.loadFailed'), loading.error)
-}
-
-/** Shows a pipeline warning as a toast, naming its page when the project has it. */
-function receivePipelineEvent(event: PipelineEvent): void {
-  receivePipeline(event)
-  if (event.kind !== 'warning') return
-  const pages = queryClient.getQueryData<ProjectView | null>(projectKey)?.pages
-  const index = pages?.findIndex((page) => page.id === event.page) ?? -1
-  toast.add({
-    type: 'warning',
-    title: i18n.t('activity.translationFallback'),
-    description:
-      index >= 0
-        ? i18n.t('activity.translationFallbackDescription', {
-            page: i18n.t('navigator.pageNumber', { number: index + 1 }),
-          })
-        : i18n.t('activity.translationFallbackUnknown'),
-  })
 }
 
 /** Another project opened, or the open one closed: its selection and its conversation start empty,

@@ -208,50 +208,19 @@ pub(crate) async fn translate(
         }
     };
     let system = system(&translator, page.glossary.as_deref())?;
-    let target_language = target_lang(&translator.target);
     let turn = Turn::new(
         system,
-        target_language.clone(),
+        target_lang(&translator.target),
         &page.texts,
         page.context.as_deref(),
         page.image.as_deref(),
         translator.reasoning,
     );
-    let fallback = match translator.schema {
-        TranslationSchema::ContextIntegrated => {
-            let legacy = TranslatorConfig {
-                schema: TranslationSchema::Legacy,
-                ..translator.clone()
-            };
-            let system = system(&legacy, None)?;
-            Some(Turn::new(
-                system,
-                target_language,
-                &page.texts,
-                None,
-                page.image.as_deref(),
-                translator.reasoning,
-            ))
-        }
-        TranslationSchema::Legacy => None,
-    };
     let answer = turn
-        .take_with_fallback(fallback, conversation, &page.history, &model)
+        .take(conversation, &page.history, &model)
         .instrument(info_span!("llm", texts = page.texts.len()));
     let translations = tokio::select! {
-        answer = answer => match answer {
-            Ok((translations, false)) => translations,
-            Ok((translations, true)) => {
-                task.events.send(crate::Event::Warning {
-                    run: member.run,
-                    page: member.page,
-                    stage: Stage::Translate,
-                    reason: "context-integrated translation failed and used the legacy prompt".to_owned(),
-                });
-                translations
-            }
-            Err(error) => return Err(error),
-        },
+        answer = answer => answer?,
         () = member.cancel.cancelled() => return Err(Stopped.into()),
     };
     let translated = page
