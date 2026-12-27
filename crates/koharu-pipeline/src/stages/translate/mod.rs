@@ -111,7 +111,7 @@ fn system(config: &TranslatorConfig, glossary: Option<&str>) -> Result<String> {
             let mut template = formatdoc! {"
                 Translate the manga text in each message into {target}. Each message is one page's lines from a manga story as a JSON object, numbered in reading order: the keys are line numbers showing the order the story is read, not text. Translate only the values, and never alter the structure or the keys. Output only the translated JSON, without any explanation.
 
-                A page message may begin with "{context_notes}" before the JSON. The notes describe the lines' types, speakers, and action context. Use them as guidance only; never translate them or include them in the answer.",
+                A page message may begin with \"{context_notes}\" before the JSON. The notes describe the lines' types, speakers, and action context. Use them as guidance only; never translate them or include them in the answer.",
                 target = name(&config.target)?,
                 context_notes = CONTEXT_NOTES,
             };
@@ -281,7 +281,7 @@ fn line_context(project: &Project, layer: LayerId) -> Option<LineContext> {
         .map(|tag| tag.name.trim())
         .filter(|name| !name.is_empty())
         .map(str::to_owned);
-    let speakers = story
+    let speakers: Vec<String> = story
         .get("speakers")
         .and_then(Value::as_array)
         .map(|ids| {
