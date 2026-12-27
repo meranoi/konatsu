@@ -140,10 +140,15 @@ pub(crate) async fn translate(
 ) -> Result<()> {
     let member = &task.members[0];
     let translator = config.translator.clone();
-    let (read, vision, target) = (member.clone(), translator.vision, translator.target.clone());
+    let (read, vision, target, schema) = (
+        member.clone(),
+        translator.vision,
+        translator.target.clone(),
+        translator.schema,
+    );
     let page = tokio::task::spawn_blocking(move || {
         let _span = info_span!("read", stage = %Stage::Translate, page = read.index + 1).entered();
-        page(&read, vision, &target)
+        page(&read, vision, &target, schema)
     })
     .await??;
     let Some(page) = page else {
@@ -209,10 +214,28 @@ pub(crate) async fn translate(
         .await
 }
 
-/// The page's texts the task works on, the page itself when the model sees
-/// it, and the pages before it translated into `target`; `None` when it has
-/// no text.
-fn page(member: &Member, vision: bool, target: &LanguageIdentifier) -> Result<Option<Page>> {
+/// `blocks` in the order `schema` reads them: pinned lines first for
+/// context-integrated translation, and the page's reading order for legacy.
+fn in_order<'p>(
+    project: &Project,
+    mut blocks: Vec<(LayerId, &'p Block)>,
+    schema: TranslationSchema,
+) -> Vec<(LayerId, &'p Block)> {
+    if matches!(schema, TranslationSchema::ContextIntegrated) {
+        project.pinned_first(&mut blocks);
+    }
+    blocks
+}
+
+/// The page's texts the task works on, in `schema`'s order, the page itself
+/// when the model sees it, and the pages before it translated into `target`;
+/// `None` when it has no text.
+fn page(
+    member: &Member,
+    vision: bool,
+    target: &LanguageIdentifier,
+    schema: TranslationSchema,
+) -> Result<Option<Page>> {
     // A page with no scan, such as a blank one with typed text, goes
     // without its image.
     let seen = if vision { member.scan()? } else { None };
@@ -220,8 +243,7 @@ fn page(member: &Member, vision: bool, target: &LanguageIdentifier) -> Result<Op
         Some((project, scan)) => (project, Some(sight(&scan)?)),
         None => (member.session.lock().project(), None),
     };
-    let mut ordered = member.blocks(&project);
-    project.pinned_first(&mut ordered);
+    let ordered = in_order(&project, member.blocks(&project), schema);
     let (blocks, texts): (Vec<_>, Vec<_>) = ordered
         .into_iter()
         .filter(|(id, _)| !project.marked(*id, "ignore_translation"))
@@ -235,7 +257,7 @@ fn page(member: &Member, vision: bool, target: &LanguageIdentifier) -> Result<Op
         blocks,
         texts,
         image,
-        history: conversation::history(&project, member.page, target),
+        history: conversation::history(&project, member.page, target, schema),
     }))
 }
 
@@ -384,10 +406,28 @@ fn name(target: &LanguageIdentifier) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::{Arc, atomic::AtomicBool};
+
     use indoc::indoc;
     use koharu_scene::{Edit, Session};
+    use parking_lot::Mutex;
+    use petgraph::stable_graph::NodeIndex;
+    use tokio_util::sync::CancellationToken;
 
     use super::*;
+
+    fn member_for(session: &Arc<Mutex<Session>>, page: PageId) -> Member {
+        Member {
+            run: crate::RunId(0),
+            job: NodeIndex::new(0),
+            page,
+            index: 0,
+            blocks: None,
+            session: Arc::clone(session),
+            cancel: CancellationToken::new(),
+            started: Arc::new(AtomicBool::new(false)),
+        }
+    }
 
     #[test]
     fn a_balloon_locked_while_translating_leaves_the_others_their_translation() -> Result<()> {
@@ -495,12 +535,20 @@ mod tests {
             .language
             .clone();
 
-        let history = conversation::history(&project, pages[1], &target);
+        let history = conversation::history(
+            &project,
+            pages[1],
+            &target,
+            TranslationSchema::ContextIntegrated,
+        );
         assert_eq!(history[0].texts, ["3", "6", "5", "1", "2", "4"]);
         assert_eq!(
             history[0].translations,
             ["t3", "t6", "t5", "t1", "t2", "t4"]
         );
+        let legacy = conversation::history(&project, pages[1], &target, TranslationSchema::Legacy);
+        assert_eq!(legacy[0].texts, ["1", "2", "3", "4", "5", "6"]);
+        assert_eq!(legacy[0].translations, ["t1", "t2", "t3", "t4", "t5", "t6"]);
 
         // An ignored line leaves the history, though it was translated.
         let second = project.blocks(pages[0])?[1].0;
@@ -509,8 +557,34 @@ mod tests {
             ops: serde_json::from_value(json!([{"op": "set_attribute", "layer": second,
                 "namespace": "story", "key": "ignore_translation", "value": true}]))?,
         })?;
-        let history = conversation::history(&session.project(), pages[1], &target);
+        let history = conversation::history(
+            &session.project(),
+            pages[1],
+            &target,
+            TranslationSchema::ContextIntegrated,
+        );
         assert_eq!(history[0].texts, ["3", "6", "5", "1", "4"]);
+        let legacy = conversation::history(
+            &session.project(),
+            pages[1],
+            &target,
+            TranslationSchema::Legacy,
+        );
+        assert_eq!(legacy[0].texts, ["1", "3", "4", "5", "6"]);
+
+        let shared = Arc::new(Mutex::new(session));
+        let member = member_for(&shared, pages[0]);
+        let integrated = page(
+            &member,
+            false,
+            &target,
+            TranslationSchema::ContextIntegrated,
+        )?
+        .context("the integrated page")?;
+        assert_eq!(integrated.texts, ["3", "6", "5", "1", "4"]);
+        let legacy =
+            page(&member, false, &target, TranslationSchema::Legacy)?.context("the legacy page")?;
+        assert_eq!(legacy.texts, ["1", "3", "4", "5", "6"]);
         Ok(())
     }
 

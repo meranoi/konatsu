@@ -13,7 +13,7 @@ use koharu_scene::{PageId, Project, ProjectId};
 use rig_memory::estimate_tokens;
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
-use super::{TranslatorConfig, model, turn};
+use super::{TranslationSchema, TranslatorConfig, in_order, model, turn};
 
 /// A user message of the history and the model's answer to it: an earlier
 /// page's texts that have a translation, and those translations as the project
@@ -29,19 +29,19 @@ pub(super) struct Exchange {
 }
 
 /// An exchange for each page before `page`, in page order, with a translation
-/// into `target`.
+/// into `target`; each page's blocks in `schema`'s order.
 pub(super) fn history(
     project: &Project,
     page: PageId,
     target: &LanguageIdentifier,
+    schema: TranslationSchema,
 ) -> Vec<Exchange> {
     project
         .pages()
         .map(|before| before.id)
         .take_while(|&before| before != page)
         .filter_map(|before| {
-            let mut ordered = project.blocks(before).ok()?;
-            project.pinned_first(&mut ordered);
+            let ordered = in_order(project, project.blocks(before).ok()?, schema);
             let (texts, translations): (Vec<_>, Vec<_>) = ordered
                 .into_iter()
                 .filter(|(id, _)| !project.marked(*id, "ignore_translation"))
