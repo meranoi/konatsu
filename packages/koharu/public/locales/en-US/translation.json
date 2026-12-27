@@ -19,6 +19,9 @@
     "stop": "Stop",
     "timeLeft": "about {{time}} left",
     "title": "Activity",
+    "translationFallback": "Translation fallback",
+    "translationFallbackDescription": "{{page}}: context-integrated translation failed; used the legacy prompt instead.",
+    "translationFallbackUnknown": "Context-integrated translation failed; used the legacy prompt instead.",
     "waitingForConnection": "Waiting for the connection…"
   },
   "agent": {

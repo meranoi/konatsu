@@ -60,6 +60,14 @@ pub enum Event {
         stage: Stage,
         reason: String,
     },
+    /// A page's stage went on with a fallback or another warning: the run
+    /// goes on.
+    Warning {
+        run: RunId,
+        page: PageId,
+        stage: Stage,
+        reason: String,
+    },
     Ended {
         run: RunId,
         outcome: Outcome,
@@ -116,6 +124,7 @@ impl Events {
         | Event::Started { run, .. }
         | Event::Finished { run, .. }
         | Event::Failed { run, .. }
+        | Event::Warning { run, .. }
         | Event::Ended { run, .. }) = &event;
         {
             let mut runs = self.runs.lock();
@@ -154,6 +163,9 @@ impl Events {
                 } => {
                     tracing::warn!("a page failed: {reason}");
                     record.stages.remove(&(*page, *stage));
+                }
+                Event::Warning { reason, .. } => {
+                    tracing::warn!("a page warned: {reason}");
                 }
                 Event::Ended { outcome, .. } => {
                     if let Outcome::Failed { reason, .. } = outcome {

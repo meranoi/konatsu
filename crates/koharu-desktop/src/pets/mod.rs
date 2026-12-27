@@ -283,6 +283,7 @@ impl Keeper {
                 }
             }
             Some(Event::Finished { .. }) => {}
+            Some(Event::Warning { .. }) => {}
             Some(Event::Failed { run, .. }) => {
                 if let Some(run) = self.runs.get_mut(&run) {
                     run.failed = true;

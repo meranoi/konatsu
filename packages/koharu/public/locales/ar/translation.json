@@ -19,6 +19,9 @@
     "stop": "إيقاف",
     "timeLeft": "بقي نحو {{time}}",
     "title": "النشاط",
+    "translationFallback": "ترجمة احتياطية",
+    "translationFallbackDescription": "{{page}}: فشلت الترجمة المدمجة مع السياق، فاستُخدم الموجّه القديم بدلاً منها.",
+    "translationFallbackUnknown": "فشلت الترجمة المدمجة مع السياق، فاستُخدم الموجّه القديم بدلاً منها.",
     "waitingForConnection": "في انتظار الاتصال…"
   },
   "agent": {

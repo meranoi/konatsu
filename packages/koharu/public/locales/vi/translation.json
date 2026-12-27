@@ -19,6 +19,9 @@
     "stop": "Dừng",
     "timeLeft": "còn khoảng {{time}}",
     "title": "Hoạt động",
+    "translationFallback": "Dịch dự phòng",
+    "translationFallbackDescription": "{{page}}: dịch tích hợp ngữ cảnh thất bại; đã dùng lời nhắc gốc thay thế.",
+    "translationFallbackUnknown": "Dịch tích hợp ngữ cảnh thất bại; đã dùng lời nhắc gốc thay thế.",
     "waitingForConnection": "Đang chờ kết nối…"
   },
   "agent": {

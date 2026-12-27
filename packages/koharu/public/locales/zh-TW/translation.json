@@ -19,6 +19,9 @@
     "stop": "停止",
     "timeLeft": "剩餘約 {{time}}",
     "title": "活動",
+    "translationFallback": "翻譯備用方案",
+    "translationFallbackDescription": "{{page}}：上下文整合翻譯失敗，已改用舊版提示詞。",
+    "translationFallbackUnknown": "上下文整合翻譯失敗，已改用舊版提示詞。",
     "waitingForConnection": "正在等待連線…"
   },
   "agent": {

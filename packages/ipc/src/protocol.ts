@@ -1057,6 +1057,11 @@ export type PipelineEvent =
   | { kind: 'finished'; run: RunId; page: PageId; stage: Stage }
   /**  A failure that is the page's alone: the run goes on. */
   | { kind: 'failed'; run: RunId; page: PageId; stage: Stage; reason: string }
+  /**
+   *  A page's stage went on with a fallback or another warning: the run
+   *  goes on.
+   */
+  | { kind: 'warning'; run: RunId; page: PageId; stage: Stage; reason: string }
   | { kind: 'ended'; run: RunId; outcome: Outcome }
 
 /**
