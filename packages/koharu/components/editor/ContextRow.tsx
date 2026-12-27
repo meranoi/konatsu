@@ -340,7 +340,7 @@ export function ContextRow({
       <Popover
         open={open}
         onOpenChange={(next, details) => {
-          if (!next && editing) return
+          if (!next && (editing || menu)) return
           if (!next) {
             if (details.reason === 'escape-key') draft.current = null
             else save()
