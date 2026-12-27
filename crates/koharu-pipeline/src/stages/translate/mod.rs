@@ -24,7 +24,7 @@ use icu_locale::LocaleExpander;
 use icu_locale_core::{LanguageIdentifier, Locale, langid, subtags::language};
 use indoc::formatdoc;
 use koharu_llm::rig::{completion::Reasoning, driver::DynModel};
-use koharu_scene::{Block, LayerId, Op, PageId, Project};
+use koharu_scene::{Block, LayerId, Op, PageId, Project, StoryTag, StoryTagId};
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use serde_json::{Value, json};
 use tokio::sync::OwnedMutexGuard;
@@ -98,12 +98,29 @@ impl Default for TranslatorConfig {
 /// The system prompt: Index-Translate's structured-data template in English,
 /// as bilibili/Index-Translate's `docs/prompts.md` gives it
 /// (93ac63774d1c6939aec05e6f0f191bf90f225365, Apache-2.0), for the JSON the
-/// answer is parsed by; then the user's instructions as they wrote them,
-/// whatever their form.
-fn system(config: &TranslatorConfig) -> Result<String> {
-    let template = formatdoc! {"
-        Translate the manga text in each message into {target}. Each message is a page's texts as a JSON object, numbered in reading order: translate only the values, and never alter the structure or the keys. Output only the translated JSON, without any explanation.",
-        target = name(&config.target)?,
+/// answer is parsed by; in context-integrated translation, the context notes
+/// explanation and the tag glossary; then the user's instructions as they wrote
+/// them, whatever their form.
+fn system(config: &TranslatorConfig, glossary: Option<&str>) -> Result<String> {
+    let template = match config.schema {
+        TranslationSchema::Legacy => formatdoc! {"
+            Translate the manga text in each message into {target}. Each message is a page's texts as a JSON object, numbered in reading order: translate only the values, and never alter the structure or the keys. Output only the translated JSON, without any explanation.",
+            target = name(&config.target)?,
+        },
+        TranslationSchema::ContextIntegrated => {
+            let mut template = formatdoc! {"
+                Translate the manga text in each message into {target}. Each message is one page's lines from a manga story as a JSON object, numbered in reading order: the keys are line numbers showing the order the story is read, not text. Translate only the values, and never alter the structure or the keys. Output only the translated JSON, without any explanation.
+
+                A page message may begin with "{context_notes}" before the JSON. The notes describe the lines' types, speakers, and action context. Use them as guidance only; never translate them or include them in the answer.",
+                target = name(&config.target)?,
+                context_notes = CONTEXT_NOTES,
+            };
+            if let Some(glossary) = glossary {
+                template.push_str("\n\n");
+                template.push_str(glossary);
+            }
+            template
+        }
     };
     Ok(match config.instructions.trim() {
         "" => template,
@@ -123,6 +140,20 @@ fn target<'de, D: Deserializer<'de>>(deserializer: D) -> Result<LanguageIdentifi
     Ok(target)
 }
 
+/// The heading of a page's context notes, as the system prompt names them.
+const CONTEXT_NOTES: &str = "Context notes (do not translate; use only as guidance):";
+
+/// What a line's Story tab says about it, as the context notes give it.
+#[derive(Serialize)]
+struct LineContext {
+    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
+    kind: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    speakers: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    context: Option<String>,
+}
+
 /// A page's texts, the page as a JPEG in base 64 when the model sees it, and
 /// the pages before it.
 struct Page {
@@ -131,6 +162,10 @@ struct Page {
     texts: Vec<String>,
     image: Option<String>,
     history: Vec<Exchange>,
+    /// The page's context notes, when any line has them.
+    context: Option<String>,
+    /// The project's tag glossary, when any tag has an instruction.
+    glossary: Option<String>,
 }
 
 pub(crate) async fn translate(
@@ -172,11 +207,12 @@ pub(crate) async fn translate(
             conversation.hosted(&translator).await?
         }
     };
-    let system = system(&translator)?;
+    let system = system(&translator, page.glossary.as_deref())?;
     let turn = Turn::new(
         system,
         target_lang(&translator.target),
         &page.texts,
+        page.context.as_deref(),
         page.image.as_deref(),
         translator.reasoning,
     );
@@ -227,6 +263,92 @@ fn in_order<'p>(
     blocks
 }
 
+/// The tag `value` names in `tags`, or `None` when it's unknown or deleted.
+fn find_tag<'a>(tags: &'a [StoryTag], value: &Value) -> Option<&'a StoryTag> {
+    let id = value.as_str()?.parse::<StoryTagId>().ok()?;
+    tags.iter().find(|tag| tag.id == id)
+}
+
+/// What `layer`'s Story tab says about it: its type, speakers, and action
+/// context, with unknown or deleted tags left out; `None` when it has none.
+fn line_context(project: &Project, layer: LayerId) -> Option<LineContext> {
+    let layer = project.layer(layer).ok()?;
+    let story = layer.attributes.get("story")?;
+    let meta = project.meta();
+    let kind = story
+        .get("type")
+        .and_then(|value| find_tag(&meta.types, value))
+        .map(|tag| tag.name.trim())
+        .filter(|name| !name.is_empty())
+        .map(str::to_owned);
+    let speakers = story
+        .get("speakers")
+        .and_then(Value::as_array)
+        .map(|ids| {
+            ids.iter()
+                .filter_map(|id| find_tag(&meta.speakers, id))
+                .map(|tag| tag.name.trim())
+                .filter(|name| !name.is_empty())
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    let context = story
+        .get("context")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|context| !context.is_empty())
+        .map(str::to_owned);
+    (kind.is_some() || !speakers.is_empty() || context.is_some()).then_some(LineContext {
+        kind,
+        speakers,
+        context,
+    })
+}
+
+/// The page's context notes, keyed like its JSON texts; `None` when no line
+/// has any context.
+fn context_notes(
+    project: &Project,
+    blocks: &[(LayerId, LanguageIdentifier)],
+    keys: &[String],
+) -> Option<String> {
+    let notes: Vec<String> = blocks
+        .iter()
+        .zip(keys)
+        .filter_map(|((id, _), key)| {
+            let context = line_context(project, *id)?;
+            let json = serde_json::to_string(&context).expect("a line's context is JSON");
+            Some(format!("- {key}: {json}"))
+        })
+        .collect();
+    (!notes.is_empty()).then(|| format!("{CONTEXT_NOTES}\n{}", notes.join("\n")))
+}
+
+/// The project's types and speakers with instructions, as the system prompt
+/// tells the model; `None` when none has an instruction.
+fn glossary(project: &Project) -> Option<String> {
+    let meta = project.meta();
+    let mut entries = Vec::new();
+    for (role, tags) in [("Type", &meta.types), ("Speaker", &meta.speakers)] {
+        for tag in tags {
+            let (name, instruction) = (tag.name.trim(), tag.instruction.trim());
+            if !name.is_empty() && !instruction.is_empty() {
+                entries.push(format!("- {role} {name:?}: {instruction}"));
+            }
+        }
+    }
+    (!entries.is_empty()).then(|| {
+        formatdoc! {"
+            The project's text types and speakers mean:
+            {entries}
+
+            Use these meanings only as guidance; do not translate or repeat them.",
+            entries = entries.join("\n"),
+        }
+    })
+}
+
 /// The page's texts the task works on, in `schema`'s order, the page itself
 /// when the model sees it, and the pages before it translated into `target`;
 /// `None` when it has no text.
@@ -253,11 +375,20 @@ fn page(
         })
         .filter(|(_, text)| !text.trim().is_empty())
         .unzip();
+    let (context, glossary) = match schema {
+        TranslationSchema::ContextIntegrated if !texts.is_empty() => (
+            context_notes(&project, &blocks, &turn::keys(texts.len())),
+            glossary(&project),
+        ),
+        _ => (None, None),
+    };
     Ok((!texts.is_empty()).then(|| Page {
         blocks,
         texts,
         image,
         history: conversation::history(&project, member.page, target, schema),
+        context,
+        glossary,
     }))
 }
 
@@ -409,7 +540,7 @@ mod tests {
     use std::sync::{Arc, atomic::AtomicBool};
 
     use indoc::indoc;
-    use koharu_scene::{Edit, Session};
+    use koharu_scene::{Edit, Meta, Rgba, Session, StoryTag, StoryTagId, Uuid};
     use parking_lot::Mutex;
     use petgraph::stable_graph::NodeIndex;
     use tokio_util::sync::CancellationToken;
@@ -427,6 +558,176 @@ mod tests {
             cancel: CancellationToken::new(),
             started: Arc::new(AtomicBool::new(false)),
         }
+    }
+
+    fn tag(id: &str, name: &str, instruction: &str) -> StoryTag {
+        StoryTag {
+            id: StoryTagId(Uuid::parse_str(id).expect("a tag id")),
+            name: name.to_owned(),
+            background: Rgba([1.0, 1.0, 1.0, 1.0]),
+            color: Rgba([0.0, 0.0, 0.0, 1.0]),
+            instruction: instruction.to_owned(),
+        }
+    }
+
+    fn context_meta() -> Meta {
+        Meta {
+            types: vec![
+                tag(
+                    "00000000-0000-0000-0000-000000000001",
+                    "Dialogue",
+                    "Spoken aloud.",
+                ),
+                tag(
+                    "00000000-0000-0000-0000-000000000002",
+                    "Narration",
+                    "Caption text.",
+                ),
+                tag("00000000-0000-0000-0000-000000000003", "Note", ""),
+            ],
+            speakers: vec![
+                tag(
+                    "00000000-0000-0000-0000-000000000011",
+                    "Tanaka",
+                    "A shopkeeper.",
+                ),
+                tag("00000000-0000-0000-0000-000000000012", "Unused", ""),
+            ],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn context_notes_resolve_tags_in_page_order() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut session = Session::create(dir.path().join("test.khr"), context_meta())?;
+        let block = |text: &str| {
+            json!({"kind": "block", "source": {
+                "content": text, "language": "ja",
+                "frame": {"box": {"bounds": {"x": 20.0, "y": 20.0, "width": 40.0, "height": 40.0}}},
+            }})
+        };
+        let (dialogue, narration) = (
+            "00000000-0000-0000-0000-000000000001",
+            "00000000-0000-0000-0000-000000000002",
+        );
+        let (tanaka, unknown) = (
+            "00000000-0000-0000-0000-000000000011",
+            "00000000-0000-0000-0000-0000000000ff",
+        );
+        let mut ops = vec![
+            json!({"op": "add_page", "id": "$p", "index": 0, "size": {"width": 400, "height": 400}}),
+            json!({"op": "add_layer", "id": "$b1", "page": "$p", "index": 0, "layer": block("one")}),
+            json!({"op": "add_layer", "id": "$b2", "page": "$p", "index": 1, "layer": block("ignored")}),
+            json!({"op": "add_layer", "id": "$b3", "page": "$p", "index": 2, "layer": block("three")}),
+            json!({"op": "add_layer", "id": "$b4", "page": "$p", "index": 3, "layer": block("four")}),
+            json!({"op": "add_layer", "id": "$b5", "page": "$p", "index": 4, "layer": block("   ")}),
+            json!({"op": "add_layer", "id": "$b6", "page": "$p", "index": 5, "layer": block("six")}),
+        ];
+        let attr = |layer: &str, key: &str, value: Value| json!({"op": "set_attribute", "layer": layer, "namespace": "story", "key": key, "value": value});
+        ops.extend([
+            attr("$b1", "type", json!(dialogue)),
+            attr("$b1", "speakers", json!([tanaka])),
+            attr("$b1", "context", json!("Tanaka runs into the room.")),
+            attr("$b2", "type", json!(dialogue)),
+            attr("$b2", "context", json!("ignored")),
+            attr("$b2", "ignore_translation", json!(true)),
+            attr("$b3", "type", json!(narration)),
+            attr("$b3", "speakers", json!([unknown, tanaka])),
+            attr("$b3", "context", json!("Later that evening.")),
+            attr("$b5", "context", json!("A blank line")),
+            attr("$b6", "context", json!("A door opens.")),
+            attr("$b3", "pin", json!(1)),
+            attr("$b1", "pin", json!(2)),
+        ]);
+        session.apply(Edit {
+            label: "test".to_owned(),
+            ops: serde_json::from_value(json!(ops))?,
+        })?;
+        let page_id = session.project().pages().next().context("a page")?.id;
+        let shared = Arc::new(Mutex::new(session));
+        let member = member_for(&shared, page_id);
+        let target = langid!("en");
+        let integrated = page(
+            &member,
+            false,
+            &target,
+            TranslationSchema::ContextIntegrated,
+        )?
+        .context("the integrated page")?;
+        assert_eq!(integrated.texts, ["three", "one", "four", "six"]);
+        assert_eq!(
+            integrated.context.as_deref(),
+            Some(indoc! {r#"
+                Context notes (do not translate; use only as guidance):
+                - 01: {"type":"Narration","speakers":["Tanaka"],"context":"Later that evening."}
+                - 02: {"type":"Dialogue","speakers":["Tanaka"],"context":"Tanaka runs into the room."}
+                - 04: {"context":"A door opens."}"#})
+        );
+        assert_eq!(
+            integrated.glossary.as_deref(),
+            Some(indoc! {r#"
+                The project's text types and speakers mean:
+                - Type "Dialogue": Spoken aloud.
+                - Type "Narration": Caption text.
+                - Speaker "Tanaka": A shopkeeper.
+                Use these meanings only as guidance; do not translate or repeat them."#})
+        );
+        let legacy =
+            page(&member, false, &target, TranslationSchema::Legacy)?.context("the legacy page")?;
+        assert_eq!(legacy.texts, ["one", "three", "four", "six"]);
+        assert_eq!(legacy.context, None);
+        assert_eq!(legacy.glossary, None);
+        Ok(())
+    }
+
+    #[test]
+    fn glossary_names_types_and_speakers_with_instructions() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let session = Session::create(dir.path().join("test.khr"), context_meta())?;
+        assert_eq!(
+            glossary(&session.project()).as_deref(),
+            Some(indoc! {r#"
+                The project's text types and speakers mean:
+                - Type "Dialogue": Spoken aloud.
+                - Type "Narration": Caption text.
+                - Speaker "Tanaka": A shopkeeper.
+                Use these meanings only as guidance; do not translate or repeat them."#})
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn the_default_types_are_in_the_glossary() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let session = Session::create(dir.path().join("test.khr"), Meta::default())?;
+        let text = glossary(&session.project()).context("a glossary")?;
+        assert!(text.contains(r#"- Type "Dialogue": A character speaking aloud."#));
+        assert!(
+            text.contains(r#"- Type "Monologue": A character's inner thoughts, not spoken aloud."#)
+        );
+        assert!(
+            text.contains(
+                r#"- Type "Narration": Narrator or caption text outside speech balloons."#
+            )
+        );
+        assert!(
+            text.contains(r#"- Type "Note": Author's note, editorial text, or translator's note."#)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_project_without_tag_instructions_has_no_glossary() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let meta = Meta {
+            types: vec![tag("00000000-0000-0000-0000-000000000001", "Dialogue", "")],
+            speakers: vec![tag("00000000-0000-0000-0000-000000000011", "Tanaka", "")],
+            ..Default::default()
+        };
+        let session = Session::create(dir.path().join("test.khr"), meta)?;
+        assert_eq!(glossary(&session.project()), None);
+        Ok(())
     }
 
     #[test]
@@ -585,6 +886,8 @@ mod tests {
         let legacy =
             page(&member, false, &target, TranslationSchema::Legacy)?.context("the legacy page")?;
         assert_eq!(legacy.texts, ["1", "3", "4", "5", "6"]);
+        assert_eq!(integrated.context, None);
+        assert_eq!(legacy.context, None);
         Ok(())
     }
 
@@ -596,7 +899,7 @@ mod tests {
 
     #[test]
     fn instructions_follow_the_whole_template() {
-        let template = system(&TranslatorConfig::default()).expect("English names it");
+        let template = system(&TranslatorConfig::default(), None).expect("English names it");
         let config = TranslatorConfig {
             instructions: indoc! {"
 
@@ -609,7 +912,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            system(&config).expect("English names it"),
+            system(&config, None).expect("English names it"),
             formatdoc! {"
                 {template}
 
@@ -618,6 +921,64 @@ mod tests {
                 敬称は残す。",
                 template = template,
             }
+        );
+    }
+
+    #[test]
+    fn context_integrated_prompt_adds_glossary_before_instructions() {
+        let glossary = indoc! {r#"
+            The project's text types and speakers mean:
+            - Type "Dialogue": A character speaking aloud.
+            Use these meanings only as guidance; do not translate or repeat them."#};
+        let instructions = "Keep names as written.";
+        let config = TranslatorConfig {
+            instructions: instructions.to_owned(),
+            ..Default::default()
+        };
+        let template = system(
+            &TranslatorConfig {
+                instructions: String::new(),
+                ..Default::default()
+            },
+            None,
+        )
+        .expect("English names it");
+        assert!(template.contains("one page's lines from a manga story"));
+        assert!(template.contains(CONTEXT_NOTES));
+        assert!(!template.contains("The project's text types"));
+        let expected = formatdoc! {"
+            {template}
+
+            {glossary}
+
+            {instructions}",
+            template = template,
+            glossary = glossary,
+            instructions = instructions,
+        };
+        assert_eq!(
+            system(&config, Some(glossary)).expect("English names it"),
+            expected
+        );
+    }
+
+    #[test]
+    fn legacy_prompt_is_the_original_template() {
+        let config = TranslatorConfig {
+            schema: TranslationSchema::Legacy,
+            instructions: "Keep names as written.".to_owned(),
+            ..Default::default()
+        };
+        let target = name(&langid!("en")).expect("English names it");
+        let expected = formatdoc! {"
+            Translate the manga text in each message into {target}. Each message is a page's texts as a JSON object, numbered in reading order: translate only the values, and never alter the structure or the keys. Output only the translated JSON, without any explanation.
+
+            Keep names as written.",
+            target = target,
+        };
+        assert_eq!(
+            system(&config, Some("glossary that legacy ignores")).expect("English names it"),
+            expected
         );
     }
 }

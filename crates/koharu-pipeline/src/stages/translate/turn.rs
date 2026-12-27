@@ -39,14 +39,20 @@ impl<'a> Turn<'a> {
         system: String,
         target: String,
         texts: &'a [String],
+        context: Option<&str>,
         image: Option<&'a str>,
         reasoning: Option<Reasoning>,
     ) -> Self {
         let keys = keys(texts.len());
+        let texts_json = numbered(&keys, texts);
+        let page = match context {
+            Some(context) => format!("{context}\n\nTexts to translate (JSON):\n{texts_json}"),
+            None => texts_json,
+        };
         Self {
             system,
             target,
-            page: numbered(&keys, texts),
+            page,
             keys,
             texts,
             image,
@@ -423,9 +429,16 @@ mod tests {
         ])
         .priced_as(ModelSpec::new(ProviderId::declare(KOHARU)?, "mock"));
         let texts = ["ぎゃああ".to_owned()];
-        let answer = Turn::new("Translate.".to_owned(), "en".to_owned(), &texts, None, None)
-            .take(&mut Conversation::default(), &[], &mock.clone().erase())
-            .await?;
+        let answer = Turn::new(
+            "Translate.".to_owned(),
+            "en".to_owned(),
+            &texts,
+            None,
+            None,
+            None,
+        )
+        .take(&mut Conversation::default(), &[], &mock.clone().erase())
+        .await?;
         assert_eq!(answer, ["Argh!"]);
         let requests = mock.requests();
         let temperatures: Vec<_> = requests.iter().map(|asked| asked.temperature).collect();
@@ -440,11 +453,53 @@ mod tests {
             MockTurn::text(r#"{"01": "Your umbrella?", "02": "I found it."}"#),
         ]);
         let texts = ["君の傘を".to_owned(), "見つけたんだ".to_owned()];
-        let answer = Turn::new("Translate.".to_owned(), "en".to_owned(), &texts, None, None)
-            .take(&mut Conversation::default(), &[], &mock.erase())
-            .await?;
+        let answer = Turn::new(
+            "Translate.".to_owned(),
+            "en".to_owned(),
+            &texts,
+            None,
+            None,
+            None,
+        )
+        .take(&mut Conversation::default(), &[], &mock.erase())
+        .await?;
         assert_eq!(answer, ["Your umbrella?", "I found it."]);
         Ok(())
+    }
+
+    #[test]
+    fn context_notes_come_before_the_texts() {
+        let texts = ["こんにちは".to_owned()];
+        let context = "Context notes (do not translate; use only as guidance):\n- 01: {\"type\":\"Dialogue\"}";
+        let turn = Turn::new(
+            "Translate.".to_owned(),
+            "en".to_owned(),
+            &texts,
+            Some(context),
+            None,
+            None,
+        );
+        assert_eq!(
+            turn.page,
+            format!(
+                "{context}\n\nTexts to translate (JSON):\n{}",
+                numbered(&keys(1), &texts),
+            )
+        );
+    }
+
+    #[test]
+    fn a_page_without_context_notes_is_json_only() {
+        let texts = ["こんにちは".to_owned()];
+        let turn = Turn::new(
+            "Translate.".to_owned(),
+            "en".to_owned(),
+            &texts,
+            None,
+            None,
+            None,
+        );
+        assert_eq!(turn.page, numbered(&keys(1), &texts));
     }
 
     #[test]
