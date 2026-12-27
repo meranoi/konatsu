@@ -342,7 +342,6 @@ fn glossary(project: &Project) -> Option<String> {
         formatdoc! {"
             The project's text types and speakers mean:
             {entries}
-
             Use these meanings only as guidance; do not translate or repeat them.",
             entries = entries.join("\n"),
         }
