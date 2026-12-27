@@ -594,6 +594,12 @@
         "instructionsDescription": "İsteğe bağlı, herhangi bir dilde ve biçimde; örneğin bir adın yazılışı ya da üslup. Koharu bunları kendi sistem isteminin ardından olduğu gibi ekler.",
         "reasoning": "Akıl yürütme",
         "reasoningDescription": "Çeviri sırasında model akıl yürütmesini kullanır.",
+        "schema": "Çeviri şeması",
+        "schemaContext": "Bağlam entegreli çeviri",
+        "schemaContextDescription": "Kullanıcı tanımlı sabitlenme sırasını, tür ve konuşmacı işaretlerini, eylem bağlamlarını ve proje talimatlarını çeviriye entegre eder.",
+        "schemaDescription": "Koharu'nun çeviri istemlerini nasıl oluşturacağını seçin.",
+        "schemaLegacy": "Eski Koharu çevirisi",
+        "schemaLegacyDescription": "Koharu'nun orijinal çeviri istemini ve sırasını kullanır.",
         "targetLanguageDescription": "Metnin çevrileceği dili seçin.",
         "vision": "Görsel",
         "visionDescription": "Çeviri sırasında sayfa görsellerini LLM'ye iletir."

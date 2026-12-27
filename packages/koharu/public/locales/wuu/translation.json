@@ -594,6 +594,12 @@
         "instructionsDescription": "可以勿填，用啥个语言、啥个格式写侪可以，比方讲名字哪能写、语气哪能。Koharu 会照原样接勒自家个系统提示词后头。",
         "reasoning": "推理",
         "reasoningDescription": "翻译个辰光用模型推理。",
+        "schema": "翻译方案",
+        "schemaContext": "带上下文个翻译",
+        "schemaContextDescription": "拿用户定个钉牢顺序、类别搭讲者标记、动作上下文搭项目指示侪拼进翻译里。",
+        "schemaDescription": "选 Koharu 哪能搭翻译提示词。",
+        "schemaLegacy": "旧版 Koharu 翻译",
+        "schemaLegacyDescription": "用 Koharu 原来个翻译提示词搭顺序。",
         "targetLanguageDescription": "选译文要用个目标语言。",
         "vision": "视觉",
         "visionDescription": "翻译个辰光，也拿页面图像输入畀 LLM。"

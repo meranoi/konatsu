@@ -30,6 +30,7 @@ import {
   CollapsibleTrigger,
 } from '@koharu/ui/components/collapsible'
 import { Popover, PopoverContent, PopoverTrigger } from '@koharu/ui/components/popover'
+import { RadioGroup, RadioGroupItem } from '@koharu/ui/components/radio-group'
 import { Switch } from '@koharu/ui/components/switch'
 import { Textarea } from '@koharu/ui/components/textarea'
 
@@ -300,8 +301,8 @@ function TranslatorModel({
 }
 
 /** The translator's options under `[pipeline.translator]`, as rows of its section: whether the
- * model sees each page, how much it reasons, the target language, and the user's instructions,
- * which Koharu adds to its own fixed system prompt. */
+ * model sees each page, how much it reasons, the target language, the user's instructions, which
+ * Koharu adds to its own fixed system prompt, and the translation schema. */
 function TranslatorOptions({
   value,
   onChange,
@@ -312,6 +313,7 @@ function TranslatorOptions({
   const { t, i18n } = useTranslation()
   const languageChoices = useMemo(() => languageNames(i18n.language), [i18n.language])
   const reasoning = value.reasoning ?? 'default'
+  const schema = value.schema ?? 'context_integrated'
 
   return (
     <>
@@ -362,6 +364,43 @@ function TranslatorOptions({
           value={value.instructions ?? ''}
           onChange={(instructions) => onChange({ ...value, instructions })}
         />
+      </PreferenceRow>
+      <PreferenceRow
+        title={t('settings.pipeline.translator.schema')}
+        description={t('settings.pipeline.translator.schemaDescription')}
+        align='start'
+      >
+        <RadioGroup
+          value={schema}
+          onValueChange={(next) => {
+            if (next === 'context_integrated' || next === 'legacy') {
+              onChange({ ...value, schema: next })
+            }
+          }}
+          aria-label={t('settings.pipeline.translator.schema')}
+          className='gap-3'
+        >
+          <label className='flex cursor-pointer items-start gap-2 text-[12px]'>
+            <RadioGroupItem value='context_integrated' className='mt-0.5' />
+            <span className='grid gap-0.5'>
+              <span className='font-medium'>
+                {t('settings.pipeline.translator.schemaContext')}
+              </span>
+              <span className='text-[10px] leading-4 text-muted-foreground'>
+                {t('settings.pipeline.translator.schemaContextDescription')}
+              </span>
+            </span>
+          </label>
+          <label className='flex cursor-pointer items-start gap-2 text-[12px]'>
+            <RadioGroupItem value='legacy' className='mt-0.5' />
+            <span className='grid gap-0.5'>
+              <span className='font-medium'>{t('settings.pipeline.translator.schemaLegacy')}</span>
+              <span className='text-[10px] leading-4 text-muted-foreground'>
+                {t('settings.pipeline.translator.schemaLegacyDescription')}
+              </span>
+            </span>
+          </label>
+        </RadioGroup>
       </PreferenceRow>
     </>
   )

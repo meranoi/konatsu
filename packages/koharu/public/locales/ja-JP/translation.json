@@ -594,6 +594,12 @@
         "instructionsDescription": "任意。どの言語・形式でも書けます（名前の表記や口調など）。Koharu は自身のシステムプロンプトの後に、書いたとおりに追加します。",
         "reasoning": "推論",
         "reasoningDescription": "翻訳時にモデルの推論を使用します。",
+        "schema": "翻訳スキーマ",
+        "schemaContext": "コンテキスト統合翻訳",
+        "schemaContextDescription": "ユーザー定義のピン留め順、種類と話者のマーカー、アクションコンテキスト、プロジェクトの指示を翻訳に統合します。",
+        "schemaDescription": "Koharu が翻訳プロンプトを組み立てる方法を選択します。",
+        "schemaLegacy": "旧来の Koharu 翻訳",
+        "schemaLegacyDescription": "Koharu の元の翻訳プロンプトと順序を使用します。",
         "targetLanguageDescription": "テキストの翻訳先言語を選択します。",
         "vision": "ビジョン",
         "visionDescription": "翻訳時にページ画像をLLMへ入力します。"

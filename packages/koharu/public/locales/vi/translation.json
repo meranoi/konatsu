@@ -594,6 +594,12 @@
         "instructionsDescription": "Bạn có thể ghi cách viết tên riêng, giọng văn hoặc yêu cầu khác bằng bất kỳ ngôn ngữ nào. Koharu sẽ giữ nguyên lời bạn viết và thêm vào sau chỉ dẫn hệ thống.",
         "reasoning": "Suy luận",
         "reasoningDescription": "Cho phép mô hình suy luận khi dịch.",
+        "schema": "Lược đồ dịch",
+        "schemaContext": "Dịch tích hợp ngữ cảnh",
+        "schemaContextDescription": "Tích hợp thứ tự ghim do người dùng định nghĩa, thẻ loại và người nói, ngữ cảnh hành động và chỉ dẫn của dự án vào bản dịch.",
+        "schemaDescription": "Chọn cách Koharu tạo lời nhắc dịch.",
+        "schemaLegacy": "Dịch Koharu cũ",
+        "schemaLegacyDescription": "Dùng lời nhắc và thứ tự dịch gốc của Koharu.",
         "targetLanguageDescription": "Chọn ngôn ngữ cho bản dịch.",
         "vision": "Đọc hình ảnh",
         "visionDescription": "Gửi kèm ảnh trang truyện cho mô hình ngôn ngữ khi dịch."

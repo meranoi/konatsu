@@ -594,6 +594,12 @@
         "instructionsDescription": "اختيارية، بأي لغة وأي صيغة، مثل طريقة كتابة اسم أو نبرة الأسلوب. يضيفها Koharu كما هي بعد موجّه النظام الخاص به.",
         "reasoning": "التفكير",
         "reasoningDescription": "استخدام تفكير النموذج أثناء الترجمة.",
+        "schema": "مخطط الترجمة",
+        "schemaContext": "ترجمة مدمجة مع السياق",
+        "schemaContextDescription": "تدمج ترتيب التثبيت الذي يحدده المستخدم ووسوم النوع والمتحدث وسياق الإجراءات وتعليمات المشروع في الترجمة.",
+        "schemaDescription": "اختر كيف يبني Koharu موجّهات الترجمة.",
+        "schemaLegacy": "ترجمة Koharu القديمة",
+        "schemaLegacyDescription": "تستخدم موجّه الترجمة الأصلي لدى Koharu وترتيبه.",
         "targetLanguageDescription": "اختر اللغة التي تُترجم إليها النصوص.",
         "vision": "الرؤية",
         "visionDescription": "تزويد النموذج اللغوي بصور الصفحات أثناء الترجمة."

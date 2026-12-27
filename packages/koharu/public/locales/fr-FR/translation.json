@@ -594,6 +594,12 @@
         "instructionsDescription": "Facultatives, dans n’importe quelle langue et sous n’importe quelle forme, comme l’orthographe d’un nom ou le ton. Koharu les ajoute telles quelles après sa propre instruction système.",
         "reasoning": "Raisonnement",
         "reasoningDescription": "Utiliser le raisonnement du modèle pendant la traduction.",
+        "schema": "Schéma de traduction",
+        "schemaContext": "Traduction intégrée au contexte",
+        "schemaContextDescription": "Intègre l’ordre épinglé par l’utilisateur, les étiquettes de type et de locuteur, les contextes d’action et les instructions du projet dans la traduction.",
+        "schemaDescription": "Choisissez comment Koharu construit les prompts de traduction.",
+        "schemaLegacy": "Traduction héritée de Koharu",
+        "schemaLegacyDescription": "Utilise l’invite et l’ordre de traduction d’origine de Koharu.",
         "targetLanguageDescription": "Choisissez la langue dans laquelle traduire le texte.",
         "vision": "Vision",
         "visionDescription": "Transmettre les images des pages au LLM pendant la traduction."

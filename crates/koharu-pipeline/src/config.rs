@@ -33,4 +33,36 @@ mod tests {
         assert!(parse(detector(1.5)).is_err());
         assert!(parse(serde_json::json!({"translator": {"target": "xx"}})).is_err());
     }
+
+    #[test]
+    fn a_translation_schema_defaults_to_context_integrated() {
+        let parse = |schema: &str| {
+            serde_json::from_value::<PipelineConfig>(
+                serde_json::json!({"translator": {"schema": schema}}),
+            )
+        };
+        assert_eq!(
+            PipelineConfig::default().translator.schema,
+            crate::TranslationSchema::ContextIntegrated
+        );
+        let missing =
+            serde_json::from_value::<PipelineConfig>(serde_json::json!({"translator": {}}))
+                .expect("a missing schema defaults");
+        assert_eq!(
+            missing.translator.schema,
+            crate::TranslationSchema::ContextIntegrated
+        );
+        assert_eq!(
+            parse("context_integrated")
+                .expect("context-integrated parses")
+                .translator
+                .schema,
+            crate::TranslationSchema::ContextIntegrated
+        );
+        assert_eq!(
+            parse("legacy").expect("legacy parses").translator.schema,
+            crate::TranslationSchema::Legacy
+        );
+        assert!(parse("unknown").is_err());
+    }
 }

@@ -1517,6 +1517,19 @@ export type Transfer = {
  */
 export type Transform = [[number, number, number], [number, number, number]]
 
+/**
+ *  How the translator builds each page's prompt: with the project's story
+ *  context, or as Koharu always has.
+ */
+export type TranslationSchema =
+  /**
+   *  Pinned lines first, with the types' and speakers' instructions and
+   *  each line's action context.
+   */
+  | 'context_integrated'
+  /**  Reading order and Koharu's original prompt. */
+  | 'legacy'
+
 export type TranslatorConfig = {
   /**  A `vendor/model` reference, as koharu-llm connects one. */
   model?: string
@@ -1541,6 +1554,11 @@ export type TranslatorConfig = {
    *  can't stop reasoning.
    */
   reasoning?: string | null
+  /**
+   *  Which translation schema to use, with the project's story context or
+   *  Koharu's original prompt.
+   */
+  schema?: TranslationSchema
 }
 
 /**  The text being typed into, as the host shows it. */

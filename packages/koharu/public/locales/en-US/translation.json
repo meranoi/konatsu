@@ -594,6 +594,12 @@
         "instructionsDescription": "Optional, in any language and form, such as a name's spelling or the tone. Koharu adds them, as written, after its own system prompt.",
         "reasoning": "Reasoning",
         "reasoningDescription": "Use model reasoning during translation.",
+        "schema": "Translation schema",
+        "schemaContext": "Context-integrated translation",
+        "schemaContextDescription": "Integrates the user-defined pin order, type and speaker markers, action contexts, and the project's instructions into translation.",
+        "schemaDescription": "Choose how Koharu builds translation prompts.",
+        "schemaLegacy": "Legacy Koharu translation",
+        "schemaLegacyDescription": "Uses Koharu's original translation prompt and order.",
         "targetLanguageDescription": "Choose the language to translate text into.",
         "vision": "Vision",
         "visionDescription": "Feed page images to the LLM during translation."

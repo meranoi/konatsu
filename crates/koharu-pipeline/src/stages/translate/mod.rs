@@ -35,6 +35,20 @@ use self::{conversation::Exchange, turn::Turn};
 use super::{Member, Stopped, Task, action, key, writable};
 use crate::{PipelineConfig, Stage};
 
+/// How the translator builds each page's prompt: with the project's story
+/// context, or as Koharu always has.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[derive(specta::Type)]
+pub enum TranslationSchema {
+    /// Pinned lines first, with the types' and speakers' instructions and
+    /// each line's action context.
+    #[default]
+    ContextIntegrated,
+    /// Reading order and Koharu's original prompt.
+    Legacy,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 #[derive(specta::Type)]
@@ -60,6 +74,9 @@ pub struct TranslatorConfig {
     #[serde(with = "koharu_llm::reasoning")]
     #[specta(type = Option<String>)]
     pub reasoning: Option<Reasoning>,
+    /// Which translation schema to use, with the project's story context or
+    /// Koharu's original prompt.
+    pub schema: TranslationSchema,
 }
 
 impl Default for TranslatorConfig {
@@ -73,6 +90,7 @@ impl Default for TranslatorConfig {
             instructions: String::new(),
             vision: false,
             reasoning: None,
+            schema: TranslationSchema::ContextIntegrated,
         }
     }
 }

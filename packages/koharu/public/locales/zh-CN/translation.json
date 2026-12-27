@@ -594,6 +594,12 @@
         "instructionsDescription": "可选，可用任何语言和形式填写，例如名字的写法或语气。Koharu 会按原样把它们附加在自己的系统提示词之后。",
         "reasoning": "推理",
         "reasoningDescription": "翻译时使用模型推理。",
+        "schema": "翻译方案",
+        "schemaContext": "上下文集成翻译",
+        "schemaContextDescription": "将用户定义的固定顺序、类型和说话者标记、动作上下文以及项目指示整合到翻译中。",
+        "schemaDescription": "选择 Koharu 如何构建翻译提示词。",
+        "schemaLegacy": "旧版 Koharu 翻译",
+        "schemaLegacyDescription": "使用 Koharu 原有的翻译提示词和顺序。",
         "targetLanguageDescription": "选择文本要翻译成的语言。",
         "vision": "视觉",
         "visionDescription": "翻译时将页面图像输入给 LLM。"

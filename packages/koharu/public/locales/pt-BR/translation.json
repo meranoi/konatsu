@@ -594,6 +594,12 @@
         "instructionsDescription": "Opcionais, em qualquer idioma e formato, como a grafia de um nome ou o tom. O Koharu as acrescenta como estão após o próprio prompt de sistema.",
         "reasoning": "Raciocínio",
         "reasoningDescription": "Usa o raciocínio do modelo durante a tradução.",
+        "schema": "Esquema de tradução",
+        "schemaContext": "Tradução integrada ao contexto",
+        "schemaContextDescription": "Integra à tradução a ordem fixada pelo usuário, as etiquetas de tipo e falante, os contextos de ação e as instruções do projeto.",
+        "schemaDescription": "Escolha como o Koharu monta os prompts de tradução.",
+        "schemaLegacy": "Tradução herdada do Koharu",
+        "schemaLegacyDescription": "Usa o prompt e a ordem de tradução originais do Koharu.",
         "targetLanguageDescription": "Escolha o idioma para o qual o texto será traduzido.",
         "vision": "Visão",
         "visionDescription": "Fornece imagens das páginas ao LLM durante a tradução."

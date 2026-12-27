@@ -594,6 +594,12 @@
         "instructionsDescription": "선택 사항이며 어떤 언어와 형식으로든 쓸 수 있습니다(이름 표기나 말투 등). Koharu는 자체 시스템 프롬프트 뒤에 쓴 그대로 덧붙입니다.",
         "reasoning": "추론",
         "reasoningDescription": "번역할 때 모델 추론을 사용합니다.",
+        "schema": "번역 스키마",
+        "schemaContext": "컨텍스트 통합 번역",
+        "schemaContextDescription": "사용자 정의 고정 순서, 유형 및 화자 마커, 액션 컨텍스트, 프로젝트 지시를 번역에 통합합니다.",
+        "schemaDescription": "Koharu가 번역 프롬프트를 구성하는 방식을 선택합니다.",
+        "schemaLegacy": "기존 Koharu 번역",
+        "schemaLegacyDescription": "Koharu의 원래 번역 프롬프트와 순서를 사용합니다.",
         "targetLanguageDescription": "텍스트를 번역할 언어를 선택합니다.",
         "vision": "비전",
         "visionDescription": "번역할 때 LLM에 페이지 이미지를 입력합니다."
