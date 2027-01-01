@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 
 import { StoryPanel } from '@/components/editor/StoryPanel'
 import { pagesKey, projectKey, queryClient, type ProjectView } from '@/lib/queries'
-import type { PageSummary } from '@koharu/ipc/protocol'
+import { useKoharuStore } from '@/lib/store'
+import type { Layer, PageSummary } from '@koharu/ipc/protocol'
 
 function summary(id: string): PageSummary {
   return { id, size: { width: 100, height: 100 }, background: null, texts: 0, translated: 0 }
@@ -54,5 +55,33 @@ describe('StoryPanel', () => {
     expect(screen.getByRole('button', { name: 'Page 1' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Page 2' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Page 3' })).not.toBeInTheDocument()
+  })
+
+  it('does not select a text when focusing a control in its row', () => {
+    const block: Layer = {
+      id: 'b1',
+      name: 'b1',
+      visible: true,
+      locked: false,
+      opacity: 1,
+      blend: 'normal',
+      attributes: {},
+      kind: 'block',
+      source: { content: [{ insert: 'Hi' }] },
+    }
+    const page = { id: 'p1', size: { width: 100, height: 100 }, background: null, layers: [block] }
+    queryClient.setQueryData(projectKey, project(['p1']))
+    queryClient.setQueryData([...pagesKey, 'p1'], { page, story: ['b1'] })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <StoryPanel />
+      </QueryClientProvider>,
+    )
+
+    fireEvent.focus(screen.getByRole('button', { name: 'Mark' }))
+    expect(useKoharuStore.getState().selectedLayers).toEqual([])
+
+    fireEvent.focus(screen.getByRole('textbox', { name: 'Hi source text' }))
+    expect(useKoharuStore.getState().selectedLayers).toEqual(['b1'])
   })
 })

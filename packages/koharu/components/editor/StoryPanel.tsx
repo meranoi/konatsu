@@ -450,7 +450,12 @@ function StoryText({
       data-selected={selected}
       data-pinned={pinned}
       className='group grid grid-cols-[auto_minmax(0,1fr)] gap-1 rounded-md p-1 data-[pinned=true]:bg-emerald-500/15 data-[pinned=true]:ring-1 data-[pinned=true]:ring-emerald-500/60 data-[pinned=true]:ring-inset data-[selected=true]:bg-accent data-[pinned=true]:data-[selected=true]:bg-emerald-500/30'
-      onFocus={focus}
+      onFocus={(event) => {
+        // Controls in the row act on the text without selecting it, and a
+        // pop-up's trigger keeps the focus while its menu is open.
+        if (event.target instanceof HTMLElement && event.target.closest('button')) return
+        focus()
+      }}
       // The canvas outlines only the texts of the page it shows.
       onPointerEnter={() => shown && setStoryHover(layer.id)}
       onPointerLeave={() => setStoryHover(null)}

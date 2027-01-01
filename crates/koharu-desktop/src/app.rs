@@ -387,13 +387,10 @@ impl App {
                     // The canvas draws again only for changes it may show:
                     // lost ones, one taking a page away, which may be one it
                     // showed, and one drawing a page it shows anew. During a
-                    // run, the other pages' changes leave it as it was.
+                    // run, the other pages' changes leave it as it was; a
+                    // metadata-only change draws nothing.
                     let removed = told.iter().any(|change| !change.pages.removed.is_empty());
-                    let drawn: BTreeSet<PageId> = told
-                        .iter()
-                        .flat_map(|change| change.pages.added.iter().chain(&change.pages.changed))
-                        .copied()
-                        .collect();
+                    let drawn = drawn_pages(&told);
                     let mut pages = shown
                         .iter()
                         .flat_map(|(_, page, facing)| [*page, facing.map(|facing| facing.page)])
@@ -567,6 +564,16 @@ impl App {
     }
 }
 
+/// The pages whose drawing `told` may change: metadata-only changes draw
+/// nothing.
+fn drawn_pages(told: &[Change]) -> BTreeSet<PageId> {
+    told.iter()
+        .filter(|change| !change.metadata)
+        .flat_map(|change| change.pages.added.iter().chain(&change.pages.changed))
+        .copied()
+        .collect()
+}
+
 /// `page` as `project` holds it, drawn by `renderer` with the pixels `session`
 /// holds.
 fn draw(
@@ -577,4 +584,39 @@ fn draw(
 ) -> Result<Snapshot> {
     let frame = renderer.render_project(session, &project, page)?;
     Snapshot::new(frame, session, project).context("the page is gone")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn change(metadata: bool, changed: &[&str]) -> Change {
+        serde_json::from_value(serde_json::json!({
+            "revision": "00000000-0000-0000-0000-000000000001",
+            "created": [],
+            "pages": {
+                "added": [],
+                "removed": [],
+                "reordered": false,
+                "changed": changed,
+            },
+            "layers": [],
+            "metadata": metadata,
+            "meta": false,
+            "history": {"steps": [], "current": 0},
+        }))
+        .expect("a change")
+    }
+
+    #[test]
+    fn metadata_only_changes_draw_no_page() {
+        let page =
+            serde_json::from_value(serde_json::json!("00000000-0000-0000-0000-000000000002"))
+                .expect("a page");
+        assert!(drawn_pages(&[change(true, &["00000000-0000-0000-0000-000000000002"])]).is_empty());
+        assert_eq!(
+            drawn_pages(&[change(false, &["00000000-0000-0000-0000-000000000002"])]),
+            BTreeSet::from([page])
+        );
+    }
 }
