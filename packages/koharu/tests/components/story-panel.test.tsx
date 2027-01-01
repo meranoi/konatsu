@@ -1,10 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { StoryPanel } from '@/components/editor/StoryPanel'
 import { pagesKey, projectKey, queryClient, type ProjectView } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
+import { invoke } from '@tauri-apps/api/core'
 import type { Layer, PageSummary } from '@koharu/ipc/protocol'
 
 vi.mock('@tauri-apps/api/core', () => ({
@@ -153,5 +154,49 @@ describe('StoryPanel', () => {
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Copy Source Text' }), { button: 0 })
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Mark' }), { button: 0 })
     expect(useKoharuStore.getState().selectedLayers).toEqual([])
+  })
+
+  it('pins the selected texts together in layer order, unpinning those already pinned', async () => {
+    const block = (id: string, pin?: number): Layer => ({
+      id,
+      name: id,
+      visible: true,
+      locked: false,
+      opacity: 1,
+      blend: 'normal',
+      attributes: pin === undefined ? {} : { story: { pin } },
+      kind: 'block',
+      source: { content: [{ insert: id }] },
+    })
+    const blocks = [block('b1'), block('b2'), block('b3', 1)]
+    const page = { id: 'p1', size: { width: 100, height: 100 }, background: null, layers: blocks }
+    queryClient.setQueryData(projectKey, project(['p1']))
+    queryClient.setQueryData([...pagesKey, 'p1'], { page, story: ['b1', 'b2', 'b3'] })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <StoryPanel />
+      </QueryClientProvider>,
+    )
+    const row = (id: string) => screen.getByRole('textbox', { name: `${id} source text` })
+    const lastEdit = () => {
+      const call = vi
+        .mocked(invoke)
+        .mock.calls.filter(([command]) => command === 'edit')
+        .at(-1)
+      return (call?.[1] as { edit?: { ops: unknown[] } } | undefined)?.edit
+    }
+
+    fireEvent.pointerDown(row('b1'), { button: 0 })
+    fireEvent.pointerDown(row('b3'), { button: 0, ctrlKey: true })
+    fireEvent.click(
+      within(row('b1').closest('[data-selected]') as HTMLElement).getByRole('button', {
+        name: 'Pin to top',
+      }),
+    )
+    await waitFor(() => expect(lastEdit()).toBeDefined())
+    expect(lastEdit()?.ops).toEqual([
+      { op: 'set_attribute', layer: 'b1', namespace: 'story', key: 'pin', value: 2 },
+      { op: 'set_attribute', layer: 'b3', namespace: 'story', key: 'pin', value: null },
+    ])
   })
 })

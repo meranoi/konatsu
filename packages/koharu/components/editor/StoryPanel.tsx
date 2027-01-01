@@ -45,7 +45,7 @@ import {
 } from '@/lib/document'
 import { useFind } from '@/lib/find'
 import { marked } from '@/lib/marks'
-import { movedPin, pinOf, setPin } from '@/lib/pins'
+import { movedPin, pinOf, setPin, setPins } from '@/lib/pins'
 import { send, showPage, usePageStory, useProject } from '@/lib/queries'
 import { deleteLayers, setSourceText, setText } from '@/lib/scene'
 import { sourceLines } from '@/lib/sourceText'
@@ -270,6 +270,25 @@ function StoryPage({
     show.mutate(page, { onSuccess: () => selectLayers([layer]) })
   }
 
+  /** Pins or unpins the selected texts of this page together, in their layer order, the
+   * already-pinned ones unpinned instead; one text alone pins or unpins just it. */
+  const pinText = (layer: LayerId, pin: number | null) => {
+    const { selectedLayers } = useKoharuStore.getState()
+    const chosen = numbered.filter((text) => selectedLayers.includes(text.layer.id))
+    if (selectedLayers.includes(layer) && chosen.length > 1) {
+      let next = nextPin
+      send(
+        setPins,
+        chosen.map((text) => ({
+          layer: text.layer.id,
+          pin: text.pin === null ? next++ : null,
+        })),
+      )
+      return
+    }
+    send(setPin, layer.id, pin === null ? nextPin : null)
+  }
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -288,7 +307,7 @@ function StoryPage({
       pinNumber={
         pin === null ? undefined : pinned.findIndex((text) => text.layer.id === layer.id) + 1
       }
-      onPin={() => send(setPin, layer.id, pin === null ? nextPin : null)}
+      onPin={() => pinText(layer.id, pin)}
       onSelect={(additive, range) => selectText(layer.id, additive, range)}
       types={types}
       speakers={speakers}

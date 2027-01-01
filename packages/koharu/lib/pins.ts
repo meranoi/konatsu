@@ -37,6 +37,20 @@ export function setPin(
   })
 }
 
+/** Pins or unpins `entries` at once, as one undo step. */
+export function setPins(
+  entries: { layer: LayerId; pin: number | null }[],
+  label = entries.some((entry) => entry.pin !== null) ? 'pin_text' : 'unpin_text',
+) {
+  return commands.edit({
+    label,
+    ops: entries.map(({ layer, pin }) => {
+      const value: Value | null = pin
+      return { op: 'set_attribute', layer, namespace: NAMESPACE, key: KEY, value }
+    }),
+  })
+}
+
 /** `texts` with the pinned ones first, in their queue's order, and the rest as they were. */
 export function inPinOrder<T>(texts: T[], pin: (text: T) => number | null): T[] {
   // Sorting is stable, and unpinned texts compare equal to each other.
