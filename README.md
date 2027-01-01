@@ -8,6 +8,8 @@ Koharu fork (Linux build only) for personal purposes
 - Context-integrated translations from action contexts, source type, and source speakers
 - Three different translation schemas (context-integrated, legacy, legacy+pinned-sorted)
 - [🔶] OpenAI-compatible API for general LLM translation
+- [🔶] Easier shortcuts for context-integration workflow
+- [🔶] Custom, pipeline-able text effects
 
 🔶: Coming soon
 
