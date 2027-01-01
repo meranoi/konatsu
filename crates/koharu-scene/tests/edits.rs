@@ -888,9 +888,16 @@ fn story_metadata_edits_are_not_visual_changes() {
         assert!(!change.metadata, "{change:?}");
     }
 
+    let speaker = json!({
+        "id": "5f1d0c0a-2b3c-4d5e-8f60-000000000001",
+        "name": "Tanaka",
+        "background": [1.0, 1.0, 1.0, 1.0],
+        "color": [0.0, 0.0, 0.0, 1.0],
+        "instruction": "",
+    });
     let change = apply(
         &mut session,
-        vec![json!({"op": "update_meta", "patch": {"speakers": []}})],
+        vec![json!({"op": "update_meta", "patch": {"speakers": [speaker]}})],
     )
     .expect("tag list metadata");
     assert!(change.metadata, "{change:?}");
