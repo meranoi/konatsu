@@ -10,7 +10,16 @@ import { setContext } from '@/lib/context'
 import type { BlockLayer } from '@/lib/document'
 import { marked, setMark, setMarks, type Mark } from '@/lib/marks'
 import { send } from '@/lib/queries'
-import { saveSpeakers, saveTypes, setSpeakers, setType } from '@/lib/tags'
+import {
+  saveSpeakers,
+  saveTypes,
+  setSpeakerLists,
+  setSpeakers,
+  setType,
+  setTypes,
+  speakerIdsOf,
+  typeOf,
+} from '@/lib/tags'
 import type { LayerId, Rgba, StoryTag, StoryTagId } from '@koharu/ipc/protocol'
 import { Checkbox } from '@koharu/ui/components/checkbox'
 import {
@@ -181,8 +190,8 @@ export function ContextRow({
   speakerIds: StoryTagId[]
   types: StoryTag[]
   speakers: StoryTag[]
-  /** The page's selected blocks when this row is part of a multiple selection: marks apply to
-   * every unlocked one, and one that doesn't share a mark shows it mixed. */
+  /** The page's selected blocks when this row is part of a multiple selection: type, speakers,
+   * and marks apply to every unlocked one, and a value they don't share shows mixed. */
   selection?: { layer: BlockLayer; locked: boolean }[] | null
 }) {
   const { t } = useTranslation()
@@ -198,6 +207,12 @@ export function ContextRow({
     const some = shared.some((layer) => marked(layer, mark))
     return { on: all, mixed: some && !all }
   }
+  /** Whether every target shares `id` as its type, or this row has it when editing it alone. */
+  const hasType = (id: StoryTagId) =>
+    shared ? shared.every((layer) => typeOf(layer) === id) : typeId === id
+  /** Whether every target names `id` as a speaker, or this row does when editing it alone. */
+  const hasSpeaker = (id: StoryTagId) =>
+    shared ? shared.every((layer) => speakerIdsOf(layer).includes(id)) : speakerIds.includes(id)
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<{
     kind: StoryTagKind
@@ -399,15 +414,26 @@ export function ContextRow({
             <div className='grid gap-1'>
               <p className='text-[10.5px] font-medium'>{t('story.type')}</p>
               <div className='flex flex-wrap gap-1'>
-                {types.map((tag) => (
-                  <Tag
-                    key={tag.id}
-                    tag={tag}
-                    selected={typeTag?.id === tag.id}
-                    onToggle={() => send(setType, layer, typeTag?.id === tag.id ? null : tag.id)}
-                    onContextMenu={(event) => openMenu(event, 'type', tag)}
-                  />
-                ))}
+                {types.map((tag) => {
+                  const on = hasType(tag.id)
+                  return (
+                    <Tag
+                      key={tag.id}
+                      tag={tag}
+                      selected={on}
+                      onToggle={() =>
+                        shared
+                          ? send(
+                              setTypes,
+                              shared.map((layer) => layer.id),
+                              on ? null : tag.id,
+                            )
+                          : send(setType, layer, on ? null : tag.id)
+                      }
+                      onContextMenu={(event) => openMenu(event, 'type', tag)}
+                    />
+                  )
+                })}
                 <AddTag label={t('story.addType')} onClick={() => openEditor('type')} />
               </div>
             </div>
@@ -415,20 +441,35 @@ export function ContextRow({
               <p className='text-[10.5px] font-medium'>{t('story.speaker')}</p>
               <div className='flex flex-wrap gap-1'>
                 {speakers.map((tag) => {
-                  const selected = speakerIds.includes(tag.id)
+                  const on = hasSpeaker(tag.id)
                   return (
                     <Tag
                       key={tag.id}
                       tag={tag}
-                      selected={selected}
+                      selected={on}
                       onToggle={() =>
-                        send(
-                          setSpeakers,
-                          layer,
-                          selected
-                            ? speakerIds.filter((id) => id !== tag.id)
-                            : [...speakerIds, tag.id],
-                        )
+                        shared
+                          ? send(
+                              setSpeakerLists,
+                              shared.map((layer) => {
+                                const ids = speakerIdsOf(layer)
+                                return {
+                                  layer: layer.id,
+                                  speakers: on
+                                    ? ids.filter((id) => id !== tag.id)
+                                    : ids.includes(tag.id)
+                                      ? ids
+                                      : [...ids, tag.id],
+                                }
+                              }),
+                            )
+                          : send(
+                              setSpeakers,
+                              layer,
+                              on
+                                ? speakerIds.filter((id) => id !== tag.id)
+                                : [...speakerIds, tag.id],
+                            )
                       }
                       onContextMenu={(event) => openMenu(event, 'speaker', tag)}
                     />

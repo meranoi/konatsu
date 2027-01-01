@@ -42,6 +42,34 @@ export function setSpeakers(layer: LayerId, speakers: StoryTagId[]) {
   })
 }
 
+/** Sets `layers`' type, or clears it when null, as one undo step. */
+export function setTypes(layers: LayerId[], type: StoryTagId | null) {
+  return commands.edit({
+    label: 'set_type',
+    ops: layers.map((layer) => ({
+      op: 'set_attribute',
+      layer,
+      namespace: NAMESPACE,
+      key: 'type',
+      value: type,
+    })),
+  })
+}
+
+/** Writes each layer's speakers, or removes them when empty, as one undo step. */
+export function setSpeakerLists(entries: { layer: LayerId; speakers: StoryTagId[] }[]) {
+  return commands.edit({
+    label: 'set_speakers',
+    ops: entries.map(({ layer, speakers }) => ({
+      op: 'set_attribute',
+      layer,
+      namespace: NAMESPACE,
+      key: 'speakers',
+      value: speakers.length ? speakers : null,
+    })),
+  })
+}
+
 /** Replaces the project's types with types, as one undo step. */
 export function saveTypes(types: StoryTag[]) {
   return commands.edit({

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { StoryPanel } from '@/components/editor/StoryPanel'
 import { pagesKey, projectKey, queryClient, type ProjectView } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
-import type { Layer, PageSummary } from '@koharu/ipc/protocol'
+import type { Layer, PageSummary, StoryTag } from '@koharu/ipc/protocol'
 
 vi.mock('@tauri-apps/api/core', () => ({
   Channel: class {},
@@ -19,7 +19,8 @@ function lastEdit(): { label: string; ops: unknown[] } | undefined {
     .mocked(invoke)
     .mock.calls.filter(([command]) => command === 'edit')
     .at(-1)
-  return (call?.[1] as { edit?: { label: string; ops: unknown[] } } | undefined)?.edit
+  const args = call?.[1] as Record<string, unknown> | undefined
+  return args?.edit as { label: string; ops: unknown[] } | undefined
 }
 
 function summary(id: string): PageSummary {
@@ -252,5 +253,66 @@ describe('StoryPanel', () => {
         value: true,
       },
     ])
+  })
+
+  it('sets type and speakers on every selected block at once', async () => {
+    const tag = (id: string, name: string): StoryTag => ({
+      id,
+      name,
+      background: [1, 1, 1, 1],
+      color: [0, 0, 0, 1],
+      instruction: '',
+    })
+    const types = [tag('t1', 'Dialogue'), tag('t2', 'Narration')]
+    const speakers = [tag('s1', 'Tanaka')]
+    const block = (id: string, story: Record<string, unknown>): Layer => ({
+      id,
+      name: id,
+      visible: true,
+      locked: false,
+      opacity: 1,
+      blend: 'normal',
+      attributes: { story },
+      kind: 'block',
+      source: { content: [{ insert: id }] },
+    })
+    const blocks = [block('b1', { type: 't1', speakers: ['s1'] }), block('b2', {})]
+    const page = { id: 'p1', size: { width: 100, height: 100 }, background: null, layers: blocks }
+    queryClient.setQueryData(projectKey, { ...project(['p1']), meta: { types, speakers } })
+    queryClient.setQueryData([...pagesKey, 'p1'], { page, story: ['b1', 'b2'] })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <StoryPanel />
+      </QueryClientProvider>,
+    )
+    const row = (id: string) => screen.getByRole('textbox', { name: `${id} source text` })
+
+    fireEvent.pointerDown(row('b1'), { button: 0 })
+    fireEvent.pointerDown(row('b2'), { button: 0, ctrlKey: true })
+    fireEvent.click(
+      within(row('b1').closest('[data-selected]') as HTMLElement).getByRole('button', {
+        name: 'Dialogue',
+      }),
+    )
+    const popup = await waitFor(() => {
+      const element = document.querySelector('[data-slot=popover-content]')
+      expect(element).not.toBeNull()
+      return element as HTMLElement
+    })
+
+    fireEvent.click(within(popup).getByRole('button', { name: 'Dialogue' }))
+    await waitFor(() => expect(lastEdit()).toBeDefined())
+    expect(lastEdit()?.ops).toEqual([
+      { op: 'set_attribute', layer: 'b1', namespace: 'story', key: 'type', value: 't1' },
+      { op: 'set_attribute', layer: 'b2', namespace: 'story', key: 'type', value: 't1' },
+    ])
+
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tanaka' }))
+    await waitFor(() =>
+      expect(lastEdit()?.ops).toEqual([
+        { op: 'set_attribute', layer: 'b1', namespace: 'story', key: 'speakers', value: ['s1'] },
+        { op: 'set_attribute', layer: 'b2', namespace: 'story', key: 'speakers', value: ['s1'] },
+      ]),
+    )
   })
 })
