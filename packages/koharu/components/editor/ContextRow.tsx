@@ -7,7 +7,8 @@ import { useTranslation } from 'react-i18next'
 
 import { StoryTagEditor, type StoryTagKind } from '@/components/editor/StoryTagEditor'
 import { setContext } from '@/lib/context'
-import { setMark, type Mark } from '@/lib/marks'
+import type { BlockLayer } from '@/lib/document'
+import { marked, setMark, setMarks, type Mark } from '@/lib/marks'
 import { send } from '@/lib/queries'
 import { saveSpeakers, saveTypes, setSpeakers, setType } from '@/lib/tags'
 import type { LayerId, Rgba, StoryTag, StoryTagId } from '@koharu/ipc/protocol'
@@ -170,6 +171,7 @@ export function ContextRow({
   speakerIds,
   types,
   speakers,
+  selection,
 }: {
   layer: LayerId
   context: string
@@ -179,8 +181,23 @@ export function ContextRow({
   speakerIds: StoryTagId[]
   types: StoryTag[]
   speakers: StoryTag[]
+  /** The page's selected blocks when this row is part of a multiple selection: marks apply to
+   * every unlocked one, and one that doesn't share a mark shows it mixed. */
+  selection?: { layer: BlockLayer; locked: boolean }[] | null
 }) {
   const { t } = useTranslation()
+  // The blocks a marker edit applies to: the whole selection's unlocked ones when this row is
+  // part of a multiple selection, else none, which edits this row alone.
+  const targets = selection
+    ? selection.filter((target) => !target.locked).map((target) => target.layer)
+    : null
+  const shared = targets && targets.length > 0 ? targets : null
+  const markState = (mark: Mark) => {
+    if (!shared) return { on: ignored[mark], mixed: false }
+    const all = shared.every((layer) => marked(layer, mark))
+    const some = shared.some((layer) => marked(layer, mark))
+    return { on: all, mixed: some && !all }
+  }
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<{
     kind: StoryTagKind
@@ -420,15 +437,22 @@ export function ContextRow({
                 <AddTag label={t('story.addSpeaker')} onClick={() => openEditor('speaker')} />
               </div>
             </div>
-            {marks.map(({ mark, box }) => (
-              <label key={mark} className='flex cursor-pointer items-center gap-1.5 text-xs'>
-                <Checkbox
-                  checked={ignored[mark]}
-                  onCheckedChange={(on) => send(setMark, layer, mark, on === true)}
-                />
-                {t(box)}
-              </label>
-            ))}
+            {marks.map(({ mark, box }) => {
+              const state = markState(mark)
+              return (
+                <label key={mark} className='flex cursor-pointer items-center gap-1.5 text-xs'>
+                  <Checkbox
+                    checked={state.mixed ? 'indeterminate' : state.on}
+                    onCheckedChange={(on) =>
+                      shared
+                        ? send(setMarks, shared.map((target) => target.id), mark, on === true)
+                        : send(setMark, layer, mark, on === true)
+                    }
+                  />
+                  {t(box)}
+                </label>
+              )
+            })}
             <div className='grid gap-1'>
               <PopoverTitle className='text-[10.5px]'>{t('story.context')}</PopoverTitle>
               <Textarea

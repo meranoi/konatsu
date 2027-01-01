@@ -18,3 +18,17 @@ export function setMark(layer: LayerId, mark: Mark, on: boolean) {
     ops: [{ op: 'set_attribute', layer, namespace: 'story', key: mark, value: on || null }],
   })
 }
+
+/** Ticks or clears `mark` on every layer in `layers`, as one undo step. */
+export function setMarks(layers: LayerId[], mark: Mark, on: boolean) {
+  return commands.edit({
+    label: 'set_mark',
+    ops: layers.map((layer) => ({
+      op: 'set_attribute',
+      layer,
+      namespace: 'story',
+      key: mark,
+      value: on || null,
+    })),
+  })
+}

@@ -309,6 +309,7 @@ function StoryPage({
       }
       onPin={() => pinText(layer.id, pin)}
       onSelect={(additive, range) => selectText(layer.id, additive, range)}
+      texts={texts}
       types={types}
       speakers={speakers}
       handle={handle}
@@ -426,6 +427,7 @@ function StoryText({
   pinNumber,
   onPin,
   onSelect,
+  texts,
   types,
   speakers,
   handle,
@@ -441,6 +443,8 @@ function StoryText({
   onPin: () => void
   /** A press on the row: Ctrl/Cmd toggles it, Shift extends from the anchor. */
   onSelect: (additive: boolean, range: boolean) => void
+  /** Every text of its page, for the edits the selection shares. */
+  texts: { layer: BlockLayer | TextLayer; locked: boolean }[]
   types: StoryTag[]
   speakers: StoryTag[]
   /** What drags a pinned text. */
@@ -461,9 +465,17 @@ function StoryText({
   const ids = isBlockLayer(layer)
     ? [layer.id, layer.cleanup?.id, layer.mask?.id].filter((id): id is LayerId => id !== undefined)
     : [layer.id]
-  const selected = useKoharuStore((state) =>
-    state.selectedLayers.some((selected) => ids.includes(selected)),
-  )
+  const selectedLayers = useKoharuStore((state) => state.selectedLayers)
+  const selected = selectedLayers.some((selected) => ids.includes(selected))
+  // The page's selected blocks when this row is part of a multiple selection, for the marker
+  // popup to edit them together.
+  const selection =
+    selectedLayers.length > 1 && selectedLayers.includes(layer.id)
+      ? texts.filter(
+          (text): text is { layer: BlockLayer; locked: boolean } =>
+            isBlockLayer(text.layer) && selectedLayers.includes(text.layer.id),
+        )
+      : null
   const setStoryHover = useKoharuStore((state) => state.setStoryHover)
   // A press that selects the row handles its focus too, so a Ctrl/Cmd toggle off stays off.
   const pointed = useRef(false)
@@ -631,6 +643,7 @@ function StoryText({
               speakerIds={speakerIdsOf(layer)}
               types={types}
               speakers={speakers}
+              selection={selection}
             />
             {kind && (
               <span className='px-0.5 text-[8px] font-medium tracking-[0.06em] text-muted-foreground uppercase'>
