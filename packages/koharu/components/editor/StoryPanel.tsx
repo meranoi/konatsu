@@ -236,6 +236,40 @@ function StoryPage({
   const pins = pinned.map((text) => text.pin ?? 0)
   const nextPin = pins.length ? Math.max(...pins) + 1 : 1
 
+  // The order the list shows the page's texts: the pinned queue, then the rest.
+  const order = [...pinned, ...rest].map((text) => text.layer.id)
+  const anchor = useRef<LayerId | null>(null)
+  /** Selects `layer` as Layers does: a plain press selects it alone, Ctrl/Cmd toggles it, and
+   * Shift selects the span from the anchor in the list's order. A text on a page the canvas
+   * doesn't show is selected once that page shows, as focusing its field does. */
+  const selectText = (layer: LayerId, additive: boolean, range: boolean) => {
+    const { selectedLayers, selectLayers } = useKoharuStore.getState()
+    if (range && anchor.current) {
+      const from = order.indexOf(anchor.current)
+      const to = order.indexOf(layer)
+      if (from >= 0 && to >= 0) {
+        const span = order.slice(Math.min(from, to), Math.max(from, to) + 1)
+        selectLayers(additive ? [...selectedLayers, ...span] : span)
+        return
+      }
+    }
+    if (additive) {
+      anchor.current = layer
+      selectLayers(
+        selectedLayers.includes(layer)
+          ? selectedLayers.filter((id) => id !== layer)
+          : [...selectedLayers, layer],
+      )
+      return
+    }
+    anchor.current = layer
+    if (shown) {
+      if (!(selectedLayers.length === 1 && selectedLayers[0] === layer)) selectLayers([layer])
+      return
+    }
+    show.mutate(page, { onSuccess: () => selectLayers([layer]) })
+  }
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -246,7 +280,6 @@ function StoryPage({
   ) => (
     <StoryText
       key={layer.id}
-      page={page}
       shown={shown}
       number={number}
       layer={layer}
@@ -256,6 +289,7 @@ function StoryPage({
         pin === null ? undefined : pinned.findIndex((text) => text.layer.id === layer.id) + 1
       }
       onPin={() => send(setPin, layer.id, pin === null ? nextPin : null)}
+      onSelect={(additive, range) => selectText(layer.id, additive, range)}
       types={types}
       speakers={speakers}
       handle={handle}
@@ -365,7 +399,6 @@ function PinnedText({
  * that translates it alone, and every text a menu that deletes it, and reads or cleans up a block
  * alone. */
 function StoryText({
-  page,
   shown,
   number,
   layer,
@@ -373,11 +406,11 @@ function StoryText({
   pinned,
   pinNumber,
   onPin,
+  onSelect,
   types,
   speakers,
   handle,
 }: {
-  page: PageId
   /** Its page is the one the canvas shows. */
   shown: boolean
   number: number
@@ -387,6 +420,8 @@ function StoryText({
   /** A pinned text's place in the queue, from 1. */
   pinNumber?: number
   onPin: () => void
+  /** A press on the row: Ctrl/Cmd toggles it, Shift extends from the anchor. */
+  onSelect: (additive: boolean, range: boolean) => void
   types: StoryTag[]
   speakers: StoryTag[]
   /** What drags a pinned text. */
@@ -411,17 +446,8 @@ function StoryText({
     state.selectedLayers.some((selected) => ids.includes(selected)),
   )
   const setStoryHover = useKoharuStore((state) => state.setStoryHover)
-  const show = useMutation({ mutationFn: showPage })
-
-  const focus = () => {
-    const { selectedLayers, selectLayers } = useKoharuStore.getState()
-    if (shown) {
-      if (!selectedLayers.includes(layer.id)) selectLayers([layer.id])
-      return
-    }
-    // Then the text, once the canvas shows its page.
-    show.mutate(page, { onSuccess: () => selectLayers([layer.id]) })
-  }
+  // A press that selects the row handles its focus too, so a Ctrl/Cmd toggle off stays off.
+  const pointed = useRef(false)
 
   // As Layers deletes a layer: Undo brings it back, so nothing asks first.
   const removal = useMutation({
@@ -450,11 +476,32 @@ function StoryText({
       data-selected={selected}
       data-pinned={pinned}
       className='group grid grid-cols-[auto_minmax(0,1fr)] gap-1 rounded-md p-1 data-[pinned=true]:bg-emerald-500/15 data-[pinned=true]:ring-1 data-[pinned=true]:ring-emerald-500/60 data-[pinned=true]:ring-inset data-[selected=true]:bg-sky-500/20 data-[selected=true]:ring-1 data-[selected=true]:ring-sky-400/60 data-[selected=true]:ring-inset data-[pinned=true]:data-[selected=true]:bg-emerald-500/30 data-[pinned=true]:data-[selected=true]:ring-emerald-500/60'
+      onPointerDown={(event) => {
+        // Controls in the row act on the text without selecting it, the
+        // reading number copies or shows it, and a pop-up's own content is
+        // portalled outside the row, though its events still bubble here.
+        if (event.button !== 0) return
+        if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target))
+          return
+        if (event.target.closest('button, [data-slot=reading-number]')) return
+        pointed.current = true
+        onSelect(event.ctrlKey || event.metaKey, event.shiftKey)
+        window.addEventListener('pointerup', () => (pointed.current = false), { once: true })
+      }}
       onFocus={(event) => {
         // Controls in the row act on the text without selecting it, and a
         // pop-up's trigger keeps the focus while its menu is open.
-        if (event.target instanceof HTMLElement && event.target.closest('button')) return
-        focus()
+        if (
+          !(event.target instanceof HTMLElement) ||
+          !event.currentTarget.contains(event.target) ||
+          event.target.closest('button')
+        )
+          return
+        if (pointed.current) {
+          pointed.current = false
+          return
+        }
+        onSelect(false, false)
       }}
       // The canvas outlines only the texts of the page it shows.
       onPointerEnter={() => shown && setStoryHover(layer.id)}

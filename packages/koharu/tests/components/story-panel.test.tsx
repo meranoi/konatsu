@@ -1,11 +1,16 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { StoryPanel } from '@/components/editor/StoryPanel'
 import { pagesKey, projectKey, queryClient, type ProjectView } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
 import type { Layer, PageSummary } from '@koharu/ipc/protocol'
+
+vi.mock('@tauri-apps/api/core', () => ({
+  Channel: class {},
+  invoke: vi.fn(),
+}))
 
 function summary(id: string): PageSummary {
   return { id, size: { width: 100, height: 100 }, background: null, texts: 0, translated: 0 }
@@ -83,5 +88,70 @@ describe('StoryPanel', () => {
 
     fireEvent.focus(screen.getByRole('textbox', { name: 'Hi source text' }))
     expect(useKoharuStore.getState().selectedLayers).toEqual(['b1'])
+  })
+
+  it('selects a text from anywhere in its row, and toggles and ranges with Ctrl and Shift', () => {
+    const block = (id: string, pin?: number): Layer => ({
+      id,
+      name: id,
+      visible: true,
+      locked: false,
+      opacity: 1,
+      blend: 'normal',
+      attributes: pin === undefined ? {} : { story: { pin } },
+      kind: 'block',
+      source: { content: [{ insert: id }] },
+    })
+    const blocks = [block('b1'), block('b2'), block('b3', 1)]
+    const page = { id: 'p1', size: { width: 100, height: 100 }, background: null, layers: blocks }
+    queryClient.setQueryData(projectKey, project(['p1']))
+    queryClient.setQueryData([...pagesKey, 'p1'], { page, story: ['b1', 'b2', 'b3'] })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <StoryPanel />
+      </QueryClientProvider>,
+    )
+    const row = (id: string) => screen.getByRole('textbox', { name: `${id} source text` })
+
+    fireEvent.pointerDown(row('b1'), { button: 0 })
+    expect(useKoharuStore.getState().selectedLayers).toEqual(['b1'])
+
+    fireEvent.pointerDown(row('b2'), { button: 0, ctrlKey: true })
+    expect(useKoharuStore.getState().selectedLayers).toEqual(['b1', 'b2'])
+
+    fireEvent.pointerDown(row('b1'), { button: 0, ctrlKey: true })
+    expect(useKoharuStore.getState().selectedLayers).toEqual(['b2'])
+
+    // The pinned text leads the list, so the span from it to the last one is every text.
+    fireEvent.pointerDown(row('b3'), { button: 0 })
+    expect(useKoharuStore.getState().selectedLayers).toEqual(['b3'])
+    fireEvent.pointerDown(row('b2'), { button: 0, shiftKey: true })
+    expect(useKoharuStore.getState().selectedLayers).toEqual(['b3', 'b1', 'b2'])
+  })
+
+  it('leaves the reading number and the row controls out of selection', () => {
+    const block: Layer = {
+      id: 'b1',
+      name: 'b1',
+      visible: true,
+      locked: false,
+      opacity: 1,
+      blend: 'normal',
+      attributes: {},
+      kind: 'block',
+      source: { content: [{ insert: 'Hi' }] },
+    }
+    const page = { id: 'p1', size: { width: 100, height: 100 }, background: null, layers: [block] }
+    queryClient.setQueryData(projectKey, project(['p1']))
+    queryClient.setQueryData([...pagesKey, 'p1'], { page, story: ['b1'] })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <StoryPanel />
+      </QueryClientProvider>,
+    )
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Copy Source Text' }), { button: 0 })
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Mark' }), { button: 0 })
+    expect(useKoharuStore.getState().selectedLayers).toEqual([])
   })
 })

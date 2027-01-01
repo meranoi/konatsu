@@ -14,6 +14,7 @@ export function ReadingNumber({
 }) {
   const badge = (
     <span
+      data-slot='reading-number'
       className={cn(
         'inline-grid h-4 min-w-4 place-items-center rounded-full border border-sky-500 px-1 text-[9px] leading-none font-semibold tabular-nums',
         sfx ? 'bg-background text-sky-600 dark:text-sky-400' : 'bg-sky-500 text-white',
@@ -24,7 +25,7 @@ export function ReadingNumber({
   )
   if (pin === undefined) return badge
   return (
-    <span className='group/number inline-grid'>
+    <span data-slot='reading-number' className='group/number inline-grid'>
       <span
         data-slot='pin-number'
         className={cn(
