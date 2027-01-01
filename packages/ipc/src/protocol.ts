@@ -209,6 +209,8 @@ export type Change = {
    *  page's pixels or layer tree, so a viewer needn't redraw it.
    */
   metadata: boolean
+  /**  Whether the project's type and speaker tag lists changed. */
+  meta: boolean
   history: History
 }
 

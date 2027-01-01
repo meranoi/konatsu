@@ -148,6 +148,7 @@ describe('Tauri runtime', () => {
         created: [],
         layers: [],
         metadata: false,
+        meta: false,
         history: { current: 1, steps: ['resize'] },
         pages: { added: [], changed: ['a'], removed: [], reordered: false },
       } satisfies Change),
@@ -157,6 +158,43 @@ describe('Tauri runtime', () => {
 
     expect(screen.getByText('150')).toBeInTheDocument()
     expect(reads).toBe(2)
+    view.unmount()
+  })
+
+  it('refreshes only Story data for metadata-only changes', async () => {
+    desktop(() => 'Book')
+    const page: Page = { id: 'a', size: { width: 100, height: 100 }, background: null, layers: [] }
+    const queries: string[] = []
+    vi.mocked(commands.query).mockImplementation(async (request) => {
+      queries.push(request.query)
+      if (request.query === 'get_page') return page
+      if (request.query === 'get_story') return []
+      if (request.query === 'get_project') return { id: 'book', version: '1', meta: {}, pages: [] }
+      return { current: 0, steps: [] }
+    })
+    function Probe() {
+      return createElement('span', null, usePageStory('a').data?.page.size.width ?? 'Loading')
+    }
+    const view = render(createElement(Providers, null, createElement(Probe)))
+    await waitFor(() => expect(queries).toContain('get_page'))
+    queries.length = 0
+
+    act(() =>
+      tell('change', {
+        revision: '2',
+        created: [],
+        layers: ['a'],
+        metadata: true,
+        meta: false,
+        history: { current: 1, steps: ['set_type'] },
+        pages: { added: [], changed: ['a'], removed: [], reordered: false },
+      } satisfies Change),
+    )
+
+    await waitFor(() => expect(queries).toContain('get_story'))
+    expect(queries).toContain('get_page')
+    expect(queries).not.toContain('get_project')
+    expect(queries).not.toContain('get_texts')
     view.unmount()
   })
 })

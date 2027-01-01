@@ -66,6 +66,8 @@ pub struct Change {
     /// tab's type, speakers, action context, or pin. Such an edit changes no
     /// page's pixels or layer tree, so a viewer needn't redraw it.
     pub metadata: bool,
+    /// Whether the project's type and speaker tag lists changed.
+    pub meta: bool,
     pub history: History,
 }
 
@@ -116,11 +118,15 @@ fn metadata_only(before: &Layer, after: &Layer) -> bool {
     other(&before) == other(&after) && keys(&before) == keys(&after)
 }
 
-pub(crate) fn changed(before: &Project, after: &Project) -> (PageChanges, BTreeSet<LayerId>, bool) {
+pub(crate) fn changed(
+    before: &Project,
+    after: &Project,
+) -> (PageChanges, BTreeSet<LayerId>, bool, bool) {
     let mut layers = BTreeSet::new();
     let mut changed = BTreeSet::new();
     let mut metadata = true;
     let mut any = false;
+    let meta = before.meta.types != after.meta.types || before.meta.speakers != after.meta.speakers;
     let (mut added, mut removed) = (Vec::new(), Vec::new());
     for item in before.pages.diff(&after.pages) {
         match item {
@@ -210,5 +216,6 @@ pub(crate) fn changed(before: &Project, after: &Project) -> (PageChanges, BTreeS
         },
         layers,
         metadata && any,
+        meta,
     )
 }

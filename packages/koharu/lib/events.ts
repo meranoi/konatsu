@@ -114,7 +114,9 @@ function receivePage(page: PageId | null): void {
 /** An edit, undo, or redo, from whichever writer: the pages it took away leave the selection, and
  * the project and its shown page are read again, and so are the pages it names that Story lists, and
  * the texts Find searches.
- * The scene names every page whose layers, pixels, or styles changed. */
+ * The scene names every page whose layers, pixels, or styles changed. Metadata-only changes update
+ * Story's page data (and tag lists, when they changed) without refetching the whole project or
+ * invalidating thumbnails and Find's texts. */
 function receiveChange(change: Change): void {
   const { selectedPages, selectPages } = useKoharuStore.getState()
   const kept = selectedPages.filter((page) => !change.pages.removed.includes(page))
@@ -125,13 +127,24 @@ function receiveChange(change: Change): void {
       ? {
           ...project,
           history: change.history,
-          revisions: {
-            ...project.revisions,
-            ...Object.fromEntries(named.map((page) => [page, change.revision])),
-          },
+          revisions: change.metadata
+            ? project.revisions
+            : {
+                ...project.revisions,
+                ...Object.fromEntries(named.map((page) => [page, change.revision])),
+              },
         }
       : project,
   )
+  if (change.metadata) {
+    // A tag list changed: the Story rows and pickers read their names and colours from the
+    // project's meta.
+    if (change.meta) void refresh(projectKey).catch(() => undefined)
+    const pages = named.map((page) => [...pagesKey, page])
+    for (const queryKey of pages) void queryClient.cancelQueries({ queryKey, exact: true })
+    void refresh(...pages).catch(() => undefined)
+    return
+  }
   // Undo and redo bring a revision back, but not always its thumbnail: the desktop draws the page
   // as it is when the read gets there, which can be after a later change.
   queryClient.removeQueries({
