@@ -444,7 +444,7 @@ function StoryText({
       .filter(Boolean)
       .join(' · ') || null
   const field =
-    'min-h-8 w-full max-w-full min-w-0 resize-none overflow-hidden rounded-md bg-background px-1.5 py-1 text-[12px] leading-4 md:text-[12px]'
+    'min-h-8 w-full max-w-full min-w-0 resize-none overflow-hidden rounded-md bg-background px-1.5 py-1 text-[12px] leading-4 focus-visible:border-sky-400 focus-visible:ring-sky-400/50 md:text-[12px]'
   return (
     <div
       data-selected={selected}

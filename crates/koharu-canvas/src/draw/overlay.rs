@@ -209,7 +209,7 @@ impl<'a, 'g> Overlay<'a, 'g> {
     /// entry is pointed at.
     pub fn story_frame(&mut self, control: &Control, pointed: bool) {
         let path = self.view.to_screen() * control.outline().clone();
-        let selection = color(self.colors.selection);
+        let selection = color(self.colors.selected);
         let (width, alpha) = match pointed {
             true => (2.0, 1.0),
             false => (1.0, 0.5),
@@ -238,7 +238,7 @@ impl<'a, 'g> Overlay<'a, 'g> {
             Rect::from_center_size(corner, (width, height)),
             height * 0.5,
         );
-        let selection = color(self.colors.selection);
+        let selection = color(self.colors.selected);
         match sfx {
             true => {
                 self.filled(Affine::IDENTITY, Color::WHITE, &pill);

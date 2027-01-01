@@ -1402,7 +1402,7 @@ impl Canvas {
                     // White on a filled pill, the theme's colour on an
                     // outlined one.
                     let fill = match sfx {
-                        true => self.colors.selection,
+                        true => self.colors.selected,
                         false => Rgba([1.0, 1.0, 1.0, 1.0]),
                     };
                     match Label::new(&(index + 1).to_string(), 9.0, 600, fill)? {

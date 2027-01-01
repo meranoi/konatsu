@@ -459,7 +459,7 @@ function LayerEditor({
             step={1}
             value={opacity}
             disabled={locked}
-            className='[&_[data-slot=slider-thumb]]:size-2'
+            className='[&_[data-slot=slider-range]]:bg-sky-500 [&_[data-slot=slider-thumb]]:size-2 [&_[data-slot=slider-thumb]]:border-sky-500 [&_[data-slot=slider-thumb]]:ring-sky-500/50'
             onValueChange={setOpacity}
             onValueCommitted={(next) => fade.mutate(next)}
           />

@@ -15,8 +15,8 @@ export function ReadingNumber({
   const badge = (
     <span
       className={cn(
-        'inline-grid h-4 min-w-4 place-items-center rounded-full border border-primary px-1 text-[9px] leading-none font-semibold tabular-nums',
-        sfx ? 'bg-background text-primary' : 'bg-primary text-primary-foreground',
+        'inline-grid h-4 min-w-4 place-items-center rounded-full border border-sky-500 px-1 text-[9px] leading-none font-semibold tabular-nums',
+        sfx ? 'bg-background text-sky-600 dark:text-sky-400' : 'bg-sky-500 text-white',
       )}
     >
       {number}
