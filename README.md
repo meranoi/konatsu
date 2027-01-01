@@ -2,12 +2,14 @@
 
 Koharu fork (Linux build only) for personal purposes 
 
-- Added .csv untranslated source (OCR result) export
+- Support for .csv source texts export
 - Copy page-wide or single line of source text
-- User-defined sorting: pin based on real dialogue ordering by user 
-- [🔶] Source type and speaker marks for translation context
-- [🔶] Translation follow user-defined sorting and context marks
-- [🔶] Back-n-forth summarize <-> translate to preserve context
+- User-defined pinned-sorting of source texts
+- Context-integrated translations from action contexts, source type, and source speakers
+- Three different translation schemas (context-integrated, legacy, legacy+pinned-sorted)
+- [🔶] OpenAI-compatible API for general LLM translation
+
+🔶: Coming soon
 
 ---
 
