@@ -600,6 +600,8 @@
         "schemaDescription": "Choisissez comment Koharu construit les prompts de traduction.",
         "schemaLegacy": "Traduction héritée de Koharu",
         "schemaLegacyDescription": "Utilise l’invite et l’ordre de traduction d’origine de Koharu.",
+        "schemaLegacyPinned": "Traduction héritée avec ordre épinglé",
+        "schemaLegacyPinnedDescription": "Utilise l’invite de traduction d’origine de Koharu, mais place les lignes épinglées en premier.",
         "targetLanguageDescription": "Choisissez la langue dans laquelle traduire le texte.",
         "vision": "Vision",
         "visionDescription": "Transmettre les images des pages au LLM pendant la traduction."

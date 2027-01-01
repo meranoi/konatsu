@@ -600,6 +600,8 @@
         "schemaDescription": "Chọn cách Koharu tạo lời nhắc dịch.",
         "schemaLegacy": "Dịch Koharu cũ",
         "schemaLegacyDescription": "Dùng lời nhắc và thứ tự dịch gốc của Koharu.",
+        "schemaLegacyPinned": "Dịch Koharu cũ theo thứ tự ghim",
+        "schemaLegacyPinnedDescription": "Dùng lời nhắc dịch gốc của Koharu nhưng đặt các dòng đã ghim lên trước.",
         "targetLanguageDescription": "Chọn ngôn ngữ cho bản dịch.",
         "vision": "Đọc hình ảnh",
         "visionDescription": "Gửi kèm ảnh trang truyện cho mô hình ngôn ngữ khi dịch."

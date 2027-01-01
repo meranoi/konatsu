@@ -600,6 +600,8 @@
         "schemaDescription": "Elige cómo construye Koharu los prompts de traducción.",
         "schemaLegacy": "Traducción heredada de Koharu",
         "schemaLegacyDescription": "Usa el prompt y el orden de traducción originales de Koharu.",
+        "schemaLegacyPinned": "Traducción heredada con orden fijado",
+        "schemaLegacyPinnedDescription": "Usa el prompt de traducción original de Koharu, pero coloca primero las líneas fijadas.",
         "targetLanguageDescription": "Elige el idioma al que se traducirá el texto.",
         "vision": "Visión",
         "visionDescription": "Proporciona imágenes de las páginas al LLM durante la traducción."

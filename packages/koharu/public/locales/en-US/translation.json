@@ -600,6 +600,8 @@
         "schemaDescription": "Choose how Koharu builds translation prompts.",
         "schemaLegacy": "Legacy Koharu translation",
         "schemaLegacyDescription": "Uses Koharu's original translation prompt and order.",
+        "schemaLegacyPinned": "Legacy pinned-order translation",
+        "schemaLegacyPinnedDescription": "Uses Koharu's original translation prompt, but puts pinned lines first.",
         "targetLanguageDescription": "Choose the language to translate text into.",
         "vision": "Vision",
         "visionDescription": "Feed page images to the LLM during translation."

@@ -600,6 +600,8 @@
         "schemaDescription": "Koharu가 번역 프롬프트를 구성하는 방식을 선택합니다.",
         "schemaLegacy": "기존 Koharu 번역",
         "schemaLegacyDescription": "Koharu의 원래 번역 프롬프트와 순서를 사용합니다.",
+        "schemaLegacyPinned": "기존 Koharu 번역(고정 순서)",
+        "schemaLegacyPinnedDescription": "Koharu의 원래 번역 프롬프트를 사용하되 고정된 줄을 먼저 배치합니다.",
         "targetLanguageDescription": "텍스트를 번역할 언어를 선택합니다.",
         "vision": "비전",
         "visionDescription": "번역할 때 LLM에 페이지 이미지를 입력합니다."

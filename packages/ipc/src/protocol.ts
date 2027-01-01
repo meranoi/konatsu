@@ -1537,6 +1537,8 @@ export type TranslationSchema =
   | 'context_integrated'
   /**  Reading order and Koharu's original prompt. */
   | 'legacy'
+  /**  Pinned lines first and Koharu's original prompt. */
+  | 'legacy_pinned'
 
 export type TranslatorConfig = {
   /**  A `vendor/model` reference, as koharu-llm connects one. */

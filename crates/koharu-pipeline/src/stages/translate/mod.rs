@@ -47,6 +47,8 @@ pub enum TranslationSchema {
     ContextIntegrated,
     /// Reading order and Koharu's original prompt.
     Legacy,
+    /// Pinned lines first and Koharu's original prompt.
+    LegacyPinned,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -103,7 +105,7 @@ impl Default for TranslatorConfig {
 /// them, whatever their form.
 fn system(config: &TranslatorConfig, glossary: Option<&str>) -> Result<String> {
     let template = match config.schema {
-        TranslationSchema::Legacy => formatdoc! {"
+        TranslationSchema::Legacy | TranslationSchema::LegacyPinned => formatdoc! {"
             Translate the manga text in each message into {target}. Each message is a page's texts as a JSON object, numbered in reading order: translate only the values, and never alter the structure or the keys. Output only the translated JSON, without any explanation.",
             target = name(&config.target)?,
         },
@@ -251,13 +253,17 @@ pub(crate) async fn translate(
 }
 
 /// `blocks` in the order `schema` reads them: pinned lines first for
-/// context-integrated translation, and the page's reading order for legacy.
+/// context-integrated and legacy pinned-order translation, and the page's
+/// reading order for legacy.
 fn in_order<'p>(
     project: &Project,
     mut blocks: Vec<(LayerId, &'p Block)>,
     schema: TranslationSchema,
 ) -> Vec<(LayerId, &'p Block)> {
-    if matches!(schema, TranslationSchema::ContextIntegrated) {
+    if matches!(
+        schema,
+        TranslationSchema::ContextIntegrated | TranslationSchema::LegacyPinned
+    ) {
         project.pinned_first(&mut blocks);
     }
     blocks
@@ -677,6 +683,11 @@ mod tests {
         assert_eq!(legacy.texts, ["one", "three", "four", "six"]);
         assert_eq!(legacy.context, None);
         assert_eq!(legacy.glossary, None);
+        let legacy_pinned = page(&member, false, &target, TranslationSchema::LegacyPinned)?
+            .context("the legacy pinned page")?;
+        assert_eq!(legacy_pinned.texts, ["three", "one", "four", "six"]);
+        assert_eq!(legacy_pinned.context, None);
+        assert_eq!(legacy_pinned.glossary, None);
         Ok(())
     }
 
@@ -849,6 +860,13 @@ mod tests {
         let legacy = conversation::history(&project, pages[1], &target, TranslationSchema::Legacy);
         assert_eq!(legacy[0].texts, ["1", "2", "3", "4", "5", "6"]);
         assert_eq!(legacy[0].translations, ["t1", "t2", "t3", "t4", "t5", "t6"]);
+        let legacy_pinned =
+            conversation::history(&project, pages[1], &target, TranslationSchema::LegacyPinned);
+        assert_eq!(legacy_pinned[0].texts, ["3", "6", "5", "1", "2", "4"]);
+        assert_eq!(
+            legacy_pinned[0].translations,
+            ["t3", "t6", "t5", "t1", "t2", "t4"]
+        );
 
         // An ignored line leaves the history, though it was translated.
         let second = project.blocks(pages[0])?[1].0;
@@ -871,6 +889,13 @@ mod tests {
             TranslationSchema::Legacy,
         );
         assert_eq!(legacy[0].texts, ["1", "3", "4", "5", "6"]);
+        let legacy_pinned = conversation::history(
+            &session.project(),
+            pages[1],
+            &target,
+            TranslationSchema::LegacyPinned,
+        );
+        assert_eq!(legacy_pinned[0].texts, ["3", "6", "5", "1", "4"]);
 
         let shared = Arc::new(Mutex::new(session));
         let member = member_for(&shared, pages[0]);
@@ -887,6 +912,11 @@ mod tests {
         assert_eq!(legacy.texts, ["1", "3", "4", "5", "6"]);
         assert_eq!(integrated.context, None);
         assert_eq!(legacy.context, None);
+        let legacy_pinned = page(&member, false, &target, TranslationSchema::LegacyPinned)?
+            .context("the legacy pinned page")?;
+        assert_eq!(legacy_pinned.texts, ["3", "6", "5", "1", "4"]);
+        assert_eq!(legacy_pinned.context, None);
+        assert_eq!(legacy_pinned.glossary, None);
         Ok(())
     }
 
@@ -958,6 +988,25 @@ mod tests {
         assert_eq!(
             system(&config, Some(glossary)).expect("English names it"),
             expected
+        );
+    }
+
+    #[test]
+    fn legacy_pinned_prompt_is_the_original_template() {
+        let config = TranslatorConfig {
+            schema: TranslationSchema::LegacyPinned,
+            ..Default::default()
+        };
+        assert_eq!(
+            system(&config, Some("glossary that legacy ignores")).expect("English names it"),
+            system(
+                &TranslatorConfig {
+                    schema: TranslationSchema::Legacy,
+                    ..Default::default()
+                },
+                Some("glossary that legacy ignores"),
+            )
+            .expect("English names it")
         );
     }
 

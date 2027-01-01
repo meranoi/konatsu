@@ -373,7 +373,11 @@ function TranslatorOptions({
         <RadioGroup
           value={schema}
           onValueChange={(next) => {
-            if (next === 'context_integrated' || next === 'legacy') {
+            if (
+              next === 'context_integrated' ||
+              next === 'legacy' ||
+              next === 'legacy_pinned'
+            ) {
               onChange({ ...value, schema: next })
             }
           }}
@@ -397,6 +401,17 @@ function TranslatorOptions({
               <span className='font-medium'>{t('settings.pipeline.translator.schemaLegacy')}</span>
               <span className='text-[10px] leading-4 text-muted-foreground'>
                 {t('settings.pipeline.translator.schemaLegacyDescription')}
+              </span>
+            </span>
+          </label>
+          <label className='flex cursor-pointer items-start gap-2 text-[12px]'>
+            <RadioGroupItem value='legacy_pinned' className='mt-0.5' />
+            <span className='grid gap-0.5'>
+              <span className='font-medium'>
+                {t('settings.pipeline.translator.schemaLegacyPinned')}
+              </span>
+              <span className='text-[10px] leading-4 text-muted-foreground'>
+                {t('settings.pipeline.translator.schemaLegacyPinnedDescription')}
               </span>
             </span>
           </label>

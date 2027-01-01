@@ -600,6 +600,8 @@
         "schemaDescription": "选 Koharu 哪能搭翻译提示词。",
         "schemaLegacy": "旧版 Koharu 翻译",
         "schemaLegacyDescription": "用 Koharu 原来个翻译提示词搭顺序。",
+        "schemaLegacyPinned": "旧版 Koharu 翻译（钉牢顺序）",
+        "schemaLegacyPinnedDescription": "用 Koharu 原来个翻译提示词，不过拿钉牢个行放勒前头。",
         "targetLanguageDescription": "选译文要用个目标语言。",
         "vision": "视觉",
         "visionDescription": "翻译个辰光，也拿页面图像输入畀 LLM。"

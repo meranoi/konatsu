@@ -600,6 +600,8 @@
         "schemaDescription": "Koharu が翻訳プロンプトを組み立てる方法を選択します。",
         "schemaLegacy": "旧来の Koharu 翻訳",
         "schemaLegacyDescription": "Koharu の元の翻訳プロンプトと順序を使用します。",
+        "schemaLegacyPinned": "旧来の Koharu 翻訳（ピン留め順）",
+        "schemaLegacyPinnedDescription": "Koharu の元の翻訳プロンプトを使い、ピン留めした行を先頭に置きます。",
         "targetLanguageDescription": "テキストの翻訳先言語を選択します。",
         "vision": "ビジョン",
         "visionDescription": "翻訳時にページ画像をLLMへ入力します。"

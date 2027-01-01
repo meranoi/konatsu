@@ -63,6 +63,13 @@ mod tests {
             parse("legacy").expect("legacy parses").translator.schema,
             crate::TranslationSchema::Legacy
         );
+        assert_eq!(
+            parse("legacy_pinned")
+                .expect("legacy pinned parses")
+                .translator
+                .schema,
+            crate::TranslationSchema::LegacyPinned
+        );
         assert!(parse("unknown").is_err());
     }
 }

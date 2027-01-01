@@ -600,6 +600,8 @@
         "schemaDescription": "Выберите, как Koharu составляет промпты для перевода.",
         "schemaLegacy": "Устаревший перевод Koharu",
         "schemaLegacyDescription": "Использует исходный промпт и порядок перевода Koharu.",
+        "schemaLegacyPinned": "Устаревший перевод Koharu с порядком закрепления",
+        "schemaLegacyPinnedDescription": "Использует исходный промпт перевода Koharu, но ставит закреплённые строки первыми.",
         "targetLanguageDescription": "Выберите язык, на который нужно перевести текст.",
         "vision": "Изображения",
         "visionDescription": "Передаёт изображения страниц языковой модели во время перевода."

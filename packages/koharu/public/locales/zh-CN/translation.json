@@ -600,6 +600,8 @@
         "schemaDescription": "选择 Koharu 如何构建翻译提示词。",
         "schemaLegacy": "旧版 Koharu 翻译",
         "schemaLegacyDescription": "使用 Koharu 原有的翻译提示词和顺序。",
+        "schemaLegacyPinned": "旧版 Koharu 翻译（固定顺序）",
+        "schemaLegacyPinnedDescription": "使用 Koharu 原有的翻译提示词，但将固定的行放在前面。",
         "targetLanguageDescription": "选择文本要翻译成的语言。",
         "vision": "视觉",
         "visionDescription": "翻译时将页面图像输入给 LLM。"

@@ -600,6 +600,8 @@
         "schemaDescription": "اختر كيف يبني Koharu موجّهات الترجمة.",
         "schemaLegacy": "ترجمة Koharu القديمة",
         "schemaLegacyDescription": "تستخدم موجّه الترجمة الأصلي لدى Koharu وترتيبه.",
+        "schemaLegacyPinned": "ترجمة Koharu القديمة بترتيب التثبيت",
+        "schemaLegacyPinnedDescription": "تستخدم موجّه ترجمة Koharu الأصلي، لكنها تضع الأسطر المثبّتة أولاً.",
         "targetLanguageDescription": "اختر اللغة التي تُترجم إليها النصوص.",
         "vision": "الرؤية",
         "visionDescription": "تزويد النموذج اللغوي بصور الصفحات أثناء الترجمة."

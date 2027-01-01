@@ -600,6 +600,8 @@
         "schemaDescription": "Koharu'nun çeviri istemlerini nasıl oluşturacağını seçin.",
         "schemaLegacy": "Eski Koharu çevirisi",
         "schemaLegacyDescription": "Koharu'nun orijinal çeviri istemini ve sırasını kullanır.",
+        "schemaLegacyPinned": "Sabitlenmiş sıralı eski Koharu çevirisi",
+        "schemaLegacyPinnedDescription": "Koharu'nun orijinal çeviri istemini kullanır, ancak sabitlenmiş satırları en başa koyar.",
         "targetLanguageDescription": "Metnin çevrileceği dili seçin.",
         "vision": "Görsel",
         "visionDescription": "Çeviri sırasında sayfa görsellerini LLM'ye iletir."
