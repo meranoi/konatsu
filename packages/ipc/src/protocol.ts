@@ -203,6 +203,12 @@ export type Change = {
    *  page, not itself.
    */
   layers: LayerId[]
+  /**
+   *  Whether the edit changed only metadata that never draws: the Story
+   *  tab's type, speakers, action context, or pin. Such an edit changes no
+   *  page's pixels or layer tree, so a viewer needn't redraw it.
+   */
+  metadata: boolean
   history: History
 }
 

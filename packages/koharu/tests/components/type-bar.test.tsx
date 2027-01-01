@@ -16,6 +16,7 @@ const changed = {
   created: [],
   layers: [],
   pages: { added: [], removed: [], changed: [], reordered: false },
+  metadata: false,
   history: { current: 1, steps: [] },
 } satisfies Change
 

@@ -140,7 +140,7 @@ impl Session {
         // An edit that changes nothing still commits, so a file it added is
         // kept, but it adds no undo step.
         tx.commit()?;
-        let (pages, layers) = change::changed(&self.project, &next);
+        let (pages, layers, metadata) = change::changed(&self.project, &next);
         let changed = next != self.project;
         if changed {
             let before = std::mem::replace(&mut self.project, next);
@@ -159,6 +159,7 @@ impl Session {
             created,
             pages,
             layers,
+            metadata,
             history: self.history(),
         };
         if changed {
@@ -322,12 +323,13 @@ impl Session {
                 &mut self.undo,
             );
         }
-        let (pages, layers) = change::changed(&before, &self.project);
+        let (pages, layers, metadata) = change::changed(&before, &self.project);
         let change = Change {
             revision: self.revision(),
             created: Vec::new(),
             pages,
             layers,
+            metadata,
             history: self.history(),
         };
         let _ = self.changes.send(change.clone());

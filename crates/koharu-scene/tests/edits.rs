@@ -859,6 +859,51 @@ fn a_transform_a_layer_cannot_take_changes_nothing() {
 /// The desktop shows every writer's change, the pipeline's and the agent's
 /// included, by following the session alone.
 #[test]
+fn story_metadata_edits_are_not_visual_changes() {
+    let (_dir, mut session, page) = session();
+    let layer = add(
+        &mut session,
+        page,
+        None,
+        json!({"kind": "text", "content": "Hi"}),
+    );
+    let set = |key: &str, value: serde_json::Value| json!({"op": "set_attribute", "layer": layer, "namespace": "story", "key": key, "value": value});
+    for op in [
+        set("type", json!("dialogue")),
+        set("speakers", json!(["tanaka"])),
+        set("context", json!("A character speaks.")),
+        set("pin", json!(1)),
+    ] {
+        let change = apply(&mut session, vec![op]).expect("metadata");
+        assert!(change.metadata, "{change:?}");
+        assert!(change.layers.contains(&layer), "{change:?}");
+        assert!(change.pages.changed.contains(&page), "{change:?}");
+    }
+
+    for op in [
+        set("hide_translation", json!(true)),
+        set("ignore_inpaint", json!(true)),
+    ] {
+        let change = apply(&mut session, vec![op]).expect("visual attribute");
+        assert!(!change.metadata, "{change:?}");
+    }
+
+    let change = apply(
+        &mut session,
+        vec![json!({"op": "update_meta", "patch": {"speakers": []}})],
+    )
+    .expect("tag list metadata");
+    assert!(change.metadata, "{change:?}");
+
+    let change = apply(
+        &mut session,
+        vec![json!({"op": "update_layer", "layer": layer, "patch": {"name": "renamed"}})],
+    )
+    .expect("visual layer change");
+    assert!(!change.metadata, "{change:?}");
+}
+
+#[test]
 fn every_change_reaches_a_subscriber() {
     let (_dir, mut session, page) = session();
     let mut changes = session.subscribe();

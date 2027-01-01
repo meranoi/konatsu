@@ -62,6 +62,10 @@ pub struct Change {
     /// moved among its siblings, or whose child list changed, changes its
     /// page, not itself.
     pub layers: BTreeSet<LayerId>,
+    /// Whether the edit changed only metadata that never draws: the Story
+    /// tab's type, speakers, action context, or pin. Such an edit changes no
+    /// page's pixels or layer tree, so a viewer needn't redraw it.
+    pub metadata: bool,
     pub history: History,
 }
 
@@ -73,31 +77,90 @@ fn by_id(page: &Page) -> BTreeMap<LayerId, &Layer> {
         .collect()
 }
 
-pub(crate) fn changed(before: &Project, after: &Project) -> (PageChanges, BTreeSet<LayerId>) {
+/// Whether a layer's own difference between `before` and `after` is only
+/// metadata that never draws.
+fn metadata_only(before: &Layer, after: &Layer) -> bool {
+    let (before, after) = (before.own(), after.own());
+    if before.id != after.id
+        || before.name != after.name
+        || before.visible != after.visible
+        || before.locked != after.locked
+        || before.opacity != after.opacity
+        || before.blend != after.blend
+        || before.content != after.content
+    {
+        return false;
+    }
+    let keys = |layer: &Layer| {
+        layer
+            .attributes
+            .get("story")
+            .map(|keys| {
+                keys.iter()
+                    .filter(|(key, _)| {
+                        !matches!(key.as_str(), "type" | "speakers" | "context" | "pin")
+                    })
+                    .map(|(key, value)| (key.clone(), value.clone()))
+                    .collect::<BTreeMap<_, _>>()
+            })
+            .unwrap_or_default()
+    };
+    let other = |layer: &Layer| {
+        layer
+            .attributes
+            .iter()
+            .filter(|(namespace, _)| namespace.as_str() != "story")
+            .map(|(namespace, keys)| (namespace.clone(), keys.clone()))
+            .collect::<BTreeMap<_, _>>()
+    };
+    other(&before) == other(&after) && keys(&before) == keys(&after)
+}
+
+pub(crate) fn changed(before: &Project, after: &Project) -> (PageChanges, BTreeSet<LayerId>, bool) {
     let mut layers = BTreeSet::new();
     let mut changed = BTreeSet::new();
+    let mut metadata = true;
+    let mut any = false;
     let (mut added, mut removed) = (Vec::new(), Vec::new());
     for item in before.pages.diff(&after.pages) {
         match item {
             DiffItem::Add(id, page) => {
                 added.push(*id);
+                any = true;
+                metadata = false;
                 layers.extend(by_id(page).into_keys());
             }
             DiffItem::Remove(id, page) => {
                 removed.push(*id);
+                any = true;
+                metadata = false;
                 layers.extend(by_id(page).into_keys());
             }
             // A layer that only moved, or whose children changed, changes
             // its page and not itself.
             DiffItem::Update { old, new } => {
+                any = true;
                 changed.insert(*new.0);
                 let (old, new) = (by_id(old.1), by_id(new.1));
                 for (id, layer) in &new {
-                    if old.get(id).is_none_or(|was| was.own() != layer.own()) {
-                        layers.insert(*id);
+                    match old.get(id) {
+                        Some(was) if was.own() != layer.own() => {
+                            layers.insert(*id);
+                            if !metadata_only(was, layer) {
+                                metadata = false;
+                            }
+                        }
+                        None => {
+                            layers.insert(*id);
+                            metadata = false;
+                        }
+                        Some(_) => {}
                     }
                 }
-                layers.extend(old.keys().filter(|id| !new.contains_key(id)));
+                for id in old.keys().filter(|id| !new.contains_key(id)) {
+                    layers.insert(*id);
+                    metadata = false;
+                }
             }
         }
     }
@@ -106,6 +169,8 @@ pub(crate) fn changed(before: &Project, after: &Project) -> (PageChanges, BTreeS
             DiffItem::Add(layer, _) | DiffItem::Remove(layer, _) => *layer,
             DiffItem::Update { new, .. } => *new.0,
         };
+        any = true;
+        metadata = false;
         layers.insert(layer);
         let owner = after.index.get(&layer).or_else(|| before.index.get(&layer));
         changed.extend(owner.copied());
@@ -113,7 +178,18 @@ pub(crate) fn changed(before: &Project, after: &Project) -> (PageChanges, BTreeS
     // A style in it sets the font of every text of its kernel, so every page
     // draws anew.
     if before.meta.styles != after.meta.styles {
+        any = true;
+        metadata = false;
         changed.extend(after.pages.keys().copied());
+    }
+    // A type or speaker tag changes what Story shows, not what draws; a
+    // project's page order is a tree change.
+    if before.meta.types != after.meta.types || before.meta.speakers != after.meta.speakers {
+        any = true;
+    }
+    if before.order != after.order {
+        any = true;
+        metadata = false;
     }
     let stayed_before = before
         .order
@@ -133,5 +209,6 @@ pub(crate) fn changed(before: &Project, after: &Project) -> (PageChanges, BTreeS
             changed,
         },
         layers,
+        metadata && any,
     )
 }

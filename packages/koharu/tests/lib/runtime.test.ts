@@ -147,6 +147,7 @@ describe('Tauri runtime', () => {
         revision: '2',
         created: [],
         layers: [],
+        metadata: false,
         history: { current: 1, steps: ['resize'] },
         pages: { added: [], changed: ['a'], removed: [], reordered: false },
       } satisfies Change),
