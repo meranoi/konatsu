@@ -23,6 +23,7 @@
   --input: #d3d3d3;
   --ring: #d85b6a;
   --canvas-selection: var(--primary);
+  --canvas-selected: #3b9eff;
   --canvas-region-contrast: rgb(255 255 255 / 92%);
   --canvas-region-stroke: #1473e6;
   --surface-titlebar: #fff6f7;
@@ -69,6 +70,7 @@ html:lang(wuu) {
   --border: #2a2a2a;
   --input: #404040;
   --ring: #f07b89;
+  --canvas-selected: #7cc4ff;
   --surface-titlebar: #100c0e;
   --surface-toolbar: #000000;
   --surface-sidebar: var(--surface-titlebar);

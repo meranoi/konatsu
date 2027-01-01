@@ -172,6 +172,7 @@ export function CanvasWorkspace() {
       send(commands.setColors, {
         workspace: workspace(),
         selection: themeColor('--canvas-selection'),
+        selected: themeColor('--canvas-selected'),
         ruler: themeColor('--surface-toolbar'),
         ruler_ink: themeColor('--muted-foreground'),
       })

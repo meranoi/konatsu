@@ -331,7 +331,7 @@ function LayerRow({
         data-expanded={expanded}
         data-carried={carried}
         data-drop={drop === 'inside'}
-        className='min-w-0 overflow-hidden rounded-lg transition-colors duration-150 data-[carried=true]:opacity-50 data-[drop=true]:bg-primary/10 data-[drop=true]:ring-1 data-[drop=true]:ring-primary data-[selected=true]:bg-accent motion-reduce:transition-none'
+        className='group/row min-w-0 overflow-hidden rounded-lg transition-colors duration-150 data-[carried=true]:opacity-50 data-[drop=true]:bg-primary/10 data-[drop=true]:ring-1 data-[drop=true]:ring-primary data-[selected=true]:bg-sky-500/20 data-[selected=true]:ring-1 data-[selected=true]:ring-sky-400/60 data-[selected=true]:ring-inset motion-reduce:transition-none'
       >
         <div
           ref={(element) => {
@@ -354,9 +354,9 @@ function LayerRow({
             className='flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring/25'
             onClick={onSelect}
           >
-            <Icon className='size-3.5 shrink-0 text-muted-foreground' />
+            <Icon className='size-3.5 shrink-0 text-muted-foreground group-data-[selected=true]/row:text-sky-600 dark:group-data-[selected=true]/row:text-sky-400' />
             <span className='min-w-0 flex-1'>
-              <span className='block truncate text-[11px] font-medium'>{name}</span>
+              <span className='block truncate text-[11px] font-medium group-data-[selected=true]/row:text-sky-700 dark:group-data-[selected=true]/row:text-sky-200'>{name}</span>
               <span className='block truncate text-[9px] leading-3 text-muted-foreground'>
                 {detail}
               </span>
@@ -546,7 +546,7 @@ function PartButton({
             aria-pressed={picked}
             data-part={part}
             data-picked={picked}
-            className='relative grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/25 data-[picked=true]:bg-primary/15 data-[picked=true]:text-primary data-[picked=true]:ring-1 data-[picked=true]:ring-primary'
+            className='relative grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/25 data-[picked=true]:bg-sky-500/20 data-[picked=true]:text-sky-600 data-[picked=true]:ring-1 data-[picked=true]:ring-sky-400/60 dark:data-[picked=true]:text-sky-400'
             onClick={(event) => onPick(event.shiftKey)}
           />
         }

@@ -260,6 +260,8 @@ export type Colors = {
   workspace: Rgba
   /**  Outlines, handles, and the marquee. */
   selection: Rgba
+  /**  Outlines, handles, and anchors of selected layers. */
+  selected: Rgba
   /**  The rulers' ground. */
   ruler: Rgba
   /**  The rulers' ticks and numbers. */

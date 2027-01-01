@@ -1279,7 +1279,7 @@ impl Canvas {
             .filter(|&&id| Some(id) != isolated && Some(id) != typed)
         {
             if let Some(path) = cx.snapshot.outline(id) {
-                overlay.outline(path);
+                overlay.selected(path);
             }
         }
         let selected: Vec<&Control> = cx
@@ -1303,7 +1303,10 @@ impl Canvas {
             .hover()
             .filter(|&hover| !self.selection.contains(hover))
             .and_then(|hover| cx.snapshot.control(hover));
-        for control in selected.iter().copied().chain(hovered) {
+        for control in selected.iter().copied() {
+            overlay.selected_control(control);
+        }
+        if let Some(control) = hovered {
             overlay.control(control);
         }
         if self.tool == Tool::DirectSelect {
@@ -1336,12 +1339,12 @@ impl Canvas {
             // type box does while its type is edited; other text, what it
             // covers.
             if let Some(control) = typing.control() {
-                overlay.outline(control.outline());
+                overlay.selected(control.outline());
                 overlay.handles(&control);
             } else if let Some(bounds) =
                 map.map_path(&typing.lettering().bounds().to_path(0.1), 0.1)
             {
-                overlay.outline(&bounds);
+                overlay.selected(&bounds);
             }
             let to_screen = Projection::from(self.view.to_screen()) * map;
             overlay.composing(&typing.composing(), to_screen, typing.vertical());

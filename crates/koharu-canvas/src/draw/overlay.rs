@@ -84,8 +84,20 @@ impl<'a, 'g> Overlay<'a, 'g> {
         self.stroked(Stroke::new(self.view.scale()), selection, &path);
     }
 
+    /// A selected layer's path outlined two device pixels wide in the
+    /// selection's own colour, so it shows on any page.
+    pub fn selected(&mut self, path: &BezPath) {
+        let path = self.view.to_screen() * path.clone();
+        let selected = color(self.colors.selected);
+        self.stroked(Stroke::new(2.0 * self.view.scale()), selected, &path);
+    }
+
     pub fn control(&mut self, control: &Control) {
         self.outline(control.outline());
+    }
+
+    pub fn selected_control(&mut self, control: &Control) {
+        self.selected(control.outline());
     }
 
     /// When `control`'s text runs past its frame, the overflow mark on the
@@ -252,9 +264,9 @@ impl<'a, 'g> Overlay<'a, 'g> {
     /// along its sides, which draw nothing more, as the editor's did.
     pub fn handles(&mut self, control: &Control) {
         let to_screen = self.view.to_screen();
-        let selection = color(self.colors.selection);
+        let selection = color(self.colors.selected);
         let side = HANDLE * self.view.scale();
-        let line = Stroke::new(self.view.scale());
+        let line = Stroke::new(2.0 * self.view.scale());
         for handle in control.handles() {
             let at = to_screen * control.handle_point(handle, self.view);
             let corner = !matches!(
@@ -276,11 +288,11 @@ impl<'a, 'g> Overlay<'a, 'g> {
     /// A frame's page `outline` and its `anchors`, as Photoshop draws a
     /// path's: hollow squares, and the `picked` ones filled.
     pub fn anchors(&mut self, outline: &BezPath, anchors: &[Point], picked: &[usize]) {
-        self.outline(outline);
+        self.selected(outline);
         let to_screen = self.view.to_screen();
-        let selection = color(self.colors.selection);
+        let selection = color(self.colors.selected);
         let side = (HANDLE - 1.0) * self.view.scale();
-        let line = Stroke::new(self.view.scale());
+        let line = Stroke::new(2.0 * self.view.scale());
         for (index, &anchor) in anchors.iter().enumerate() {
             let square = Rect::from_center_size(to_screen * anchor, (side, side));
             let fill = match picked.contains(&index) {

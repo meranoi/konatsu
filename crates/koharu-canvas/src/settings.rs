@@ -154,6 +154,8 @@ pub struct Colors {
     pub workspace: Rgba,
     /// Outlines, handles, and the marquee.
     pub selection: Rgba,
+    /// Outlines, handles, and anchors of selected layers.
+    pub selected: Rgba,
     /// The rulers' ground.
     pub ruler: Rgba,
     /// The rulers' ticks and numbers.
@@ -165,6 +167,7 @@ impl Default for Colors {
         Self {
             workspace: Rgba([0.15, 0.15, 0.16, 1.0]),
             selection: Rgba([0.05, 0.6, 1.0, 1.0]),
+            selected: Rgba([0.23, 0.62, 1.0, 1.0]),
             ruler: Rgba([0.0, 0.0, 0.0, 1.0]),
             ruler_ink: Rgba([0.65, 0.65, 0.65, 1.0]),
         }

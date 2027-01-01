@@ -449,7 +449,7 @@ function StoryText({
     <div
       data-selected={selected}
       data-pinned={pinned}
-      className='group grid grid-cols-[auto_minmax(0,1fr)] gap-1 rounded-md p-1 data-[pinned=true]:bg-emerald-500/15 data-[pinned=true]:ring-1 data-[pinned=true]:ring-emerald-500/60 data-[pinned=true]:ring-inset data-[selected=true]:bg-accent data-[pinned=true]:data-[selected=true]:bg-emerald-500/30'
+      className='group grid grid-cols-[auto_minmax(0,1fr)] gap-1 rounded-md p-1 data-[pinned=true]:bg-emerald-500/15 data-[pinned=true]:ring-1 data-[pinned=true]:ring-emerald-500/60 data-[pinned=true]:ring-inset data-[selected=true]:bg-sky-500/20 data-[selected=true]:ring-1 data-[selected=true]:ring-sky-400/60 data-[selected=true]:ring-inset data-[pinned=true]:data-[selected=true]:bg-emerald-500/30 data-[pinned=true]:data-[selected=true]:ring-emerald-500/60'
       onFocus={(event) => {
         // Controls in the row act on the text without selecting it, and a
         // pop-up's trigger keeps the focus while its menu is open.
@@ -498,9 +498,10 @@ function StoryText({
                   aria-label={t('story.translate', { name: plainText(layer.source) })}
                   disabled={locked || marked(layer, 'ignore_translation')}
                   className={cn(
-                    'size-5 rounded-md border-primary/20 bg-primary/15 text-accent-foreground opacity-0 group-hover:opacity-100 group-data-[selected=true]:opacity-100 hover:bg-primary/25 hover:text-accent-foreground focus-visible:opacity-100 dark:border-primary/30 dark:bg-primary/25 dark:hover:bg-primary/35',
-                    pinned &&
-                      'border-emerald-600/30 bg-emerald-600/15 text-emerald-600 hover:bg-emerald-600/25 hover:text-emerald-600 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-400 dark:hover:bg-emerald-500/30 dark:hover:text-emerald-400',
+                    'size-5 rounded-md opacity-0 group-hover:opacity-100 group-data-[selected=true]:opacity-100 focus-visible:opacity-100',
+                    pinned
+                      ? 'border-emerald-600/30 bg-emerald-600/15 text-emerald-600 hover:bg-emerald-600/25 hover:text-emerald-600 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-400 dark:hover:bg-emerald-500/30 dark:hover:text-emerald-400'
+                      : 'border-primary/20 bg-primary/15 text-accent-foreground hover:bg-primary/25 hover:text-accent-foreground dark:border-primary/30 dark:bg-primary/25 dark:hover:bg-primary/35 group-data-[selected=true]:border-sky-500/25 group-data-[selected=true]:bg-sky-500/15 group-data-[selected=true]:text-sky-700 group-data-[selected=true]:hover:bg-sky-500/25 group-data-[selected=true]:hover:text-sky-700 dark:group-data-[selected=true]:border-sky-400/30 dark:group-data-[selected=true]:bg-sky-400/20 dark:group-data-[selected=true]:text-sky-300 dark:group-data-[selected=true]:hover:bg-sky-400/35 dark:group-data-[selected=true]:hover:text-sky-300',
                   )}
                   onClick={() => send(commands.runPipeline, { blocks: [layer.id] }, ['translate'])}
                 />
@@ -584,7 +585,7 @@ function StoryText({
               placeholder={t('inspector.translation')}
               wrap='soft'
               disabled={locked}
-              className={`${field} border-primary/25`}
+              className={`${field} border-primary/25 group-data-[selected=true]:border-sky-400/60`}
               value={plainText(layer.translation)}
               onCommit={(text) => send(setText, layer.id, text)}
             />
